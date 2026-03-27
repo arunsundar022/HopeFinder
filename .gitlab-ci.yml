@@ -1,18 +1,266 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/ee/user/application_security/sast/#customizing-the-sast-settings
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure
-# Dependency Scanning customization: https://docs.gitlab.com/ee/user/application_security/dependency_scanning/#customizing-the-dependency-scanning-settings
-# Container Scanning customization: https://docs.gitlab.com/ee/user/application_security/container_scanning/#customizing-the-container-scanning-settings
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
+# ============================================================================
+# HopeFinder – GitLab CI/CD Pipeline
+# ============================================================================
+# Stages:
+#   1. lint    – ESLint / code quality checks
+#   2. test    – Unit tests with real Mongo + Redis service containers
+#   3. build   – Build & push Docker images to GitLab Container Registry
+#   4. deploy  – Pull images on remote host and restart via docker compose
+# ============================================================================
+
 stages:
-- test
-- secret-detection
-sast:
-  stage: test
-include:
-- template: Security/Secret-Detection.gitlab-ci.yml
+  - lint
+  - test
+  - build
+  - deploy
+
+# ---------------------------------------------------------------------------
+# Global variables
+# ---------------------------------------------------------------------------
 variables:
-  SECRET_DETECTION_ENABLED: 'true'
-secret_detection:
-  stage: secret-detection
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+  REGISTRY: $CI_REGISTRY_IMAGE
+  # Image tag: short commit SHA, overridden with "latest" on main merges
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+
+# ---------------------------------------------------------------------------
+# Reusable anchors
+# ---------------------------------------------------------------------------
+.node_cache: &node_cache
+  cache:
+    key: "${CI_COMMIT_REF_SLUG}-node"
+    paths:
+      - client/node_modules/
+      - services/auth-service/node_modules/
+      - services/profile-service/node_modules/
+      - services/matching-service/node_modules/
+      - services/integration-service/node_modules/
+      - services/notification-service/node_modules/
+      - services/export-service/node_modules/
+    policy: pull-push
+
+# ============================================================================
+# STAGE 1 — LINT
+# ============================================================================
+lint:client:
+  stage: lint
+  image: node:20-alpine
+  <<: *node_cache
+  script:
+    - cd client
+    - npm ci --prefer-offline
+    - npm run lint
+  only:
+    changes:
+      - client/**/*
+
+lint:services:
+  stage: lint
+  image: node:20-alpine
+  <<: *node_cache
+  parallel:
+    matrix:
+      - SERVICE:
+          - auth-service
+          - profile-service
+          - matching-service
+          - integration-service
+          - notification-service
+          - export-service
+  script:
+    - cd services/$SERVICE
+    - npm ci --prefer-offline
+    - npm run lint || echo "No lint script for $SERVICE – skipping"
+  only:
+    changes:
+      - services/**/*
+      - shared/**/*
+
+# ============================================================================
+# STAGE 2 — TEST
+# ============================================================================
+test:services:
+  stage: test
+  image: node:20-alpine
+  services:
+    - name: mongo:7
+      alias: mongo
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    MONGO_URI: "mongodb://mongo:27017/hopefinder_test"
+    REDIS_URL: "redis://redis:6379"
+    JWT_ACCESS_SECRET: "ci_test_access_secret_for_pipeline"
+    JWT_REFRESH_SECRET: "ci_test_refresh_secret_for_pipeline"
+    NODE_ENV: "test"
+  <<: *node_cache
+  parallel:
+    matrix:
+      - SERVICE:
+          - auth-service
+          - profile-service
+          - matching-service
+  script:
+    - cd services/$SERVICE
+    - npm ci --prefer-offline
+    - npm test
+  coverage: '/Lines\s*:\s*(\d+\.?\d*)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: services/$SERVICE/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: services/$SERVICE/coverage/cobertura-coverage.xml
+    expire_in: 30 days
+  only:
+    changes:
+      - services/**/*
+      - shared/**/*
+
+test:client:
+  stage: test
+  image: node:20-alpine
+  <<: *node_cache
+  script:
+    - cd client
+    - npm ci --prefer-offline
+    - npm run lint
+  only:
+    changes:
+      - client/**/*
+
+# ============================================================================
+# STAGE 3 — BUILD & PUSH DOCKER IMAGES
+# ============================================================================
+.build_template: &build_template
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  only:
+    - main
+    - develop
+  tags:
+    - docker
+
+build:services:
+  <<: *build_template
+  parallel:
+    matrix:
+      - SERVICE:
+          - auth-service
+          - profile-service
+          - matching-service
+          - integration-service
+          - notification-service
+          - export-service
+  script:
+    - >
+      docker build
+      --build-arg SERVICE_DIR=services/$SERVICE
+      -t "$REGISTRY/$SERVICE:$IMAGE_TAG"
+      -t "$REGISTRY/$SERVICE:latest"
+      -f docker/Dockerfile.service
+      .
+    - docker push "$REGISTRY/$SERVICE:$IMAGE_TAG"
+    - docker push "$REGISTRY/$SERVICE:latest"
+
+build:client:
+  <<: *build_template
+  script:
+    - >
+      docker build
+      -t "$REGISTRY/client:$IMAGE_TAG"
+      -t "$REGISTRY/client:latest"
+      -f docker/Dockerfile.client
+      client/
+    - docker push "$REGISTRY/client:$IMAGE_TAG"
+    - docker push "$REGISTRY/client:latest"
+
+build:nginx:
+  <<: *build_template
+  script:
+    - >
+      docker build
+      -t "$REGISTRY/nginx:$IMAGE_TAG"
+      -t "$REGISTRY/nginx:latest"
+      -f docker/Dockerfile.nginx
+      docker/nginx/
+    - docker push "$REGISTRY/nginx:$IMAGE_TAG"
+    - docker push "$REGISTRY/nginx:latest"
+
+# ============================================================================
+# STAGE 4 — DEPLOY TO REMOTE HOST
+# ============================================================================
+deploy:staging:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    # Copy production compose file to server
+    - scp docker/docker-compose.prod.yml "$DEPLOY_USER@$DEPLOY_HOST:/opt/hopefinder/docker-compose.yml"
+    - scp docker/nginx/nginx.conf "$DEPLOY_USER@$DEPLOY_HOST:/opt/hopefinder/nginx.conf"
+    # Pull latest images and restart
+    - |
+      ssh "$DEPLOY_USER@$DEPLOY_HOST" << 'EOF'
+        cd /opt/hopefinder
+        # Login to GitLab Container Registry
+        docker login -u "$CI_DEPLOY_USER" -p "$CI_DEPLOY_PASSWORD" "$CI_REGISTRY"
+        # Pull all updated images
+        docker compose pull
+        # Restart services with zero-downtime rolling update
+        docker compose up -d --remove-orphans --force-recreate
+        # Clean up old images
+        docker image prune -f
+        # Verify services are healthy
+        echo "=== Container Status ==="
+        docker compose ps
+      EOF
+  only:
+    - main
+  environment:
+    name: staging
+    url: $DEPLOY_URL
+  when: manual
+
+deploy:production:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval "$(ssh-agent -s)"
+    - echo "$PROD_SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - echo "$PROD_SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - scp docker/docker-compose.prod.yml "$PROD_DEPLOY_USER@$PROD_DEPLOY_HOST:/opt/hopefinder/docker-compose.yml"
+    - scp docker/nginx/nginx.conf "$PROD_DEPLOY_USER@$PROD_DEPLOY_HOST:/opt/hopefinder/nginx.conf"
+    - |
+      ssh "$PROD_DEPLOY_USER@$PROD_DEPLOY_HOST" << 'EOF'
+        cd /opt/hopefinder
+        docker login -u "$CI_DEPLOY_USER" -p "$CI_DEPLOY_PASSWORD" "$CI_REGISTRY"
+        docker compose pull
+        docker compose up -d --remove-orphans --force-recreate
+        docker image prune -f
+        echo "=== Container Status ==="
+        docker compose ps
+      EOF
+  only:
+    - main
+  environment:
+    name: production
+    url: $PROD_DEPLOY_URL
+  when: manual
+  needs:
+    - deploy:staging

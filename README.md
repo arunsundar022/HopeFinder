@@ -1,93 +1,268 @@
 # HopeFinder
 
+A microservices-based platform that connects patients with rare disease clinical trials. The application consists of a React/Vite frontend and several Node.js backend services, orchestrated with Docker Compose and proxied by Nginx.
 
+---
 
-## Getting started
+## Architecture Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| Component             | Container Name            | Internal Port |
+|-----------------------|---------------------------|---------------|
+| React Client (Vite)   | `hopefinder-client`       | —             |
+| Nginx (reverse proxy) | `hopefinder-nginx`        | **80** (host) |
+| Auth Service          | `hopefinder-auth`         | 4001          |
+| Profile Service       | `hopefinder-profile`      | 4002          |
+| Matching Service      | `hopefinder-matching`     | 4003          |
+| Integration Service   | `hopefinder-integration`  | 4004          |
+| Notification Service  | `hopefinder-notification` | 4005          |
+| Export Service        | `hopefinder-export`       | 4006          |
+| MongoDB               | `hopefinder-mongo`        | 27017         |
+| Redis                 | `hopefinder-redis`        | 6379          |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Prerequisites
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Make sure the following are installed before running the application:
+
+- [Node.js](https://nodejs.org/) v18+ and npm
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose)
+- Git
+
+Verify your setup:
+
+```bash
+node --version
+npm --version
+docker --version
+docker compose version
+```
+
+---
+
+## Environment Setup
+
+1. Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+2. Open `.env` and fill in the required values:
+
+| Variable               | Description                                      |
+|------------------------|--------------------------------------------------|
+| `MONGO_USER`           | MongoDB admin username                           |
+| `MONGO_PASSWORD`       | MongoDB admin password                           |
+| `REDIS_PASSWORD`       | Redis password                                   |
+| `JWT_ACCESS_SECRET`    | 64-byte random hex string for access tokens      |
+| `JWT_REFRESH_SECRET`   | 64-byte random hex string for refresh tokens     |
+
+Generate secure JWT secrets with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Run it **twice** — once for `JWT_ACCESS_SECRET` and once for `JWT_REFRESH_SECRET`.
+
+---
+
+## Running with Docker (Recommended)
+
+All services, the database, Redis, and Nginx are started with a single command.
+
+### 1. Build and start all services
+
+Navigate to the project root and run:
+
+```bash
+cd docker
+docker compose up --build
+```
+
+> Use `-d` to run in detached (background) mode:
+> ```bash
+> docker compose up --build -d
+> ```
+
+### 2. Access the application
+
+Open your browser and go to:
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.cs.nuim.ie/team-onion/hopefinder.git
-git branch -M main
-git push -uf origin main
+http://localhost
 ```
 
-## Integrate with your tools
+All API calls are routed through Nginx at `http://localhost/api`.
 
-- [ ] [Set up project integrations](https://gitlab.cs.nuim.ie/team-onion/hopefinder/-/settings/integrations)
+### 3. Stop the application
 
-## Collaborate with your team
+```bash
+docker compose down
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+To also remove persisted database volumes:
 
-## Test and Deploy
+```bash
+docker compose down -v
+```
 
-Use the built-in continuous integration in GitLab.
+---
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Running Locally Without Docker (Development)
 
-***
+Run each service individually in separate terminal windows.
 
-# Editing this README
+### Prerequisites
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- MongoDB running locally on port **27017**
+- Redis running locally on port **6379**
 
-## Suggestions for a good README
+Update your `.env` so the service URLs point to `localhost`:
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```env
+MONGO_URI=mongodb://localhost:27017/hopefinder
+REDIS_URL=redis://:changeme@localhost:6379
+```
 
-## Name
-Choose a self-explaining name for your project.
+---
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 1. Install dependencies for all services
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+From the project root, run:
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```bash
+# Auth Service
+cd services/auth-service && npm install && cd ../..
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+# Profile Service
+cd services/profile-service && npm install && cd ../..
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# Matching Service
+cd services/matching-service && npm install && cd ../..
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# Integration Service
+cd services/integration-service && npm install && cd ../..
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+# Notification Service
+cd services/notification-service && npm install && cd ../..
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+# Export Service
+cd services/export-service && npm install && cd ../..
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+# Frontend Client
+cd client && npm install && cd ..
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+---
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### 2. Start each service (open a new terminal per service)
 
-## License
-For open source projects, say how it is licensed.
+**Auth Service** (port 4001)
+```bash
+cd services/auth-service
+npm run dev
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**Profile Service** (port 4002)
+```bash
+cd services/profile-service
+npm run dev
+```
+
+**Matching Service** (port 4003)
+```bash
+cd services/matching-service
+npm run dev
+```
+
+**Integration Service** (port 4004)
+```bash
+cd services/integration-service
+npm run dev
+```
+
+**Notification Service** (port 4005)
+```bash
+cd services/notification-service
+npm run dev
+```
+
+**Export Service** (port 4006)
+```bash
+cd services/export-service
+npm run dev
+```
+
+**Frontend Client** (port 5173)
+```bash
+cd client
+npm run dev
+```
+
+The client will be available at `http://localhost:5173`.
+
+---
+
+## Running Tests
+
+Each service has its own test suite:
+
+```bash
+cd services/auth-service
+npm test
+```
+
+For the frontend:
+
+```bash
+cd client
+npm run lint
+```
+
+---
+
+## Useful Docker Commands
+
+| Task                            | Command                                           |
+|---------------------------------|---------------------------------------------------|
+| View running containers         | `docker compose ps`                               |
+| Tail logs for all services      | `docker compose logs -f`                          |
+| Tail logs for a specific service| `docker compose logs -f auth-service`             |
+| Rebuild a single service        | `docker compose up --build auth-service`          |
+| Open a shell in a container     | `docker exec -it hopefinder-auth sh`              |
+| Stop all containers             | `docker compose down`                             |
+| Stop and remove volumes         | `docker compose down -v`                          |
+
+> All `docker compose` commands should be run from the `docker/` directory.
+
+---
+
+## Project Structure
+
+```
+HopeFinder/
+├── client/                  # React + Vite frontend
+├── docker/
+│   ├── docker-compose.yml   # Orchestration for all services
+│   ├── Dockerfile.client    # Client Docker image
+│   ├── Dockerfile.service   # Shared service Docker image
+│   └── nginx/               # Nginx configuration
+├── services/
+│   ├── auth-service/        # Authentication & JWT (port 4001)
+│   ├── profile-service/     # User profiles (port 4002)
+│   ├── matching-service/    # Trial matching logic (port 4003)
+│   ├── integration-service/ # External API integrations (port 4004)
+│   ├── notification-service/# Notifications & scheduling (port 4005)
+│   └── export-service/      # Data export (port 4006)
+├── shared/
+│   ├── middleware/          # Shared Express middleware (auth, etc.)
+│   ├── models/              # Shared Mongoose models
+│   └── utils/               # Shared utilities
+├── .env.example             # Environment variable template
+└── README.md
+```
+
+
+docker compose -f docker/docker-compose.yml --env-file .env up --build

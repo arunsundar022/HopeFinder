@@ -1,0 +1,23 @@
+{
+  "name": "export-service",
+  "version": "1.0.0",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "echo \"no tests yet\"",
+    "lint": "echo \"no linter configured\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.0",
+    "helmet": "^7.0.0",
+    "pdfkit": "^0.16.0",
+    "winston": "^3.13.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.4.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

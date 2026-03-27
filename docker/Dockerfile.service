@@ -1,0 +1,31 @@
+FROM node:20-alpine
+
+# Mirror the monorepo layout inside the image so all relative paths resolve:
+#   /app/services/<service-name>/src/…  →  ../../shared/…  →  /app/shared/…
+WORKDIR /app
+
+# SERVICE_DIR is the relative path from the repo root, e.g. services/auth-service
+ARG SERVICE_DIR
+
+# Derive just the service folder name (last path component) for mkdir/workdir
+# We install deps inside the correct nested path to match the source layout
+COPY ${SERVICE_DIR}/package*.json ./${SERVICE_DIR}/
+RUN cd ${SERVICE_DIR} && npm install --only=production
+
+# Copy service source and shared utilities
+COPY ${SERVICE_DIR}/src ./${SERVICE_DIR}/src
+COPY shared ./shared
+
+# Move the working directory to the service root
+WORKDIR /app/${SERVICE_DIR}
+
+# Tell Node to also look for modules in the service folder's node_modules
+# This allows files in /app/shared/ to find dependencies installed by the service!
+ENV NODE_PATH=/app/${SERVICE_DIR}/node_modules
+
+EXPOSE ${PORT}
+
+HEALTHCHECK --interval=30s --timeout=3s \
+  CMD wget -qO- http://localhost:${PORT}/health || exit 1
+
+CMD ["node", "src/app.js"]
