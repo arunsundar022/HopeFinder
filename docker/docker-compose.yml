@@ -1,0 +1,86 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: hopefinder
+    ports: ["27017:27017"]
+    networks: [app-net]
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_PASSWORD}
+    ports: ["6379:6379"]
+    networks: [app-net]
+  auth-service:
+    build: { context: ../services/auth-service }
+    env_file: [../.env]
+    environment: { PORT: 3001 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  profile-service:
+    build: { context: ../services/profile-service }
+    env_file: [../.env]
+    environment: { PORT: 3002 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  trial-service:
+    build: { context: ../services/trial-service }
+    env_file: [../.env]
+    environment: { PORT: 3003 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  notification-service:
+    build: { context: ../services/notification-service }
+    env_file: [../.env]
+    environment: { PORT: 3004 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  definition-service:
+    build: { context: ../services/definition-service }
+    env_file: [../.env]
+    environment: { PORT: 3005 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  watchlist-service:
+    build: { context: ../services/watchlist-service }
+    env_file: [../.env]
+    environment: { PORT: 3006 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  export-service:
+    build: { context: ../services/export-service }
+    env_file: [../.env]
+    environment: { PORT: 3007 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  scan-service:
+    build: { context: ../services/scan-service }
+    env_file: [../.env]
+    environment: { PORT: 3008 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  admin-service:
+    build: { context: ../services/admin-service }
+    env_file: [../.env]
+    environment: { PORT: 3009 }
+    depends_on: { mongodb: { condition: service_healthy } }
+    networks: [app-net]
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80"]
+    volumes: [./nginx/nginx.conf:/etc/nginx/nginx.conf:ro]
+    depends_on: [auth-service, profile-service, trial-service, notification-service, definition-service, watchlist-service, export-service, scan-service, admin-service]
+    networks: [app-net]
+volumes:
+  mongo_data:
+networks:
+  app-net:
+    driver: bridge
