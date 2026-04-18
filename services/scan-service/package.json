@@ -25,14 +25,16 @@
     "test": "tests"
   },
   "scripts": {
-  "start": "node src/app.js",
-  "dev": "nodemon src/app.js",
-  "test": "jest --runInBand --forceExit",
-  "lint": "eslint src/ tests/"
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "jest --runInBand --forceExit",
+    "lint": "eslint src/ tests/"
   },
   "jest": {
-  "testEnvironment": "node",
-  "testMatch": ["**/tests/**/*.test.js"]
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ]
   },
   "keywords": [],
   "author": "",
