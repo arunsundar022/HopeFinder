@@ -48,5 +48,10 @@ try {
     Write-Host "=============================================" -ForegroundColor Red
     Write-Host " TEST FAILED! ❌ " -ForegroundColor Red
     Write-Host $_.Exception.Message -ForegroundColor Red
+    if ($_.Exception.Response) {
+        $reader = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream())
+        $body = $reader.ReadToEnd()
+        Write-Host " Error Body: $body" -ForegroundColor Red
+    }
     Write-Host "=============================================" -ForegroundColor Red
 }
