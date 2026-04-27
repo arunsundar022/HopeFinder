@@ -1,4 +1,4 @@
-﻿const mongoose = require('mongoose');
+const mongoose = require('mongoose');
 const SubscriptionSchema = new mongoose.Schema({
     userId: { type: mongoose.Schema.Types.ObjectId, required: true },
     conditionCode: { type: String, required: true },
@@ -8,3 +8,4 @@ const SubscriptionSchema = new mongoose.Schema({
     lastScannedAt: Date,
 }, { timestamps: true });
 SubscriptionSchema.index({ userId: 1, conditionCode: 1 }, { unique: true });
+module.exports = mongoose.model('Subscription', SubscriptionSchema);
