@@ -25,3 +25,4 @@ class OrphanetAdapter {
         };
     }
 }
+module.exports = OrphanetAdapter;

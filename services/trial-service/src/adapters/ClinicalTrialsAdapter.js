@@ -1,17 +1,30 @@
+const axios = require('axios');
+
+// Simple in-memory cache (replace with Redis later if needed)
+const cache = new Map();
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 class ClinicalTrialsAdapter {
-async fetchAndNormalize({ condition, status = 'RECRUITING', phase, pageSize = 100 }) {
+    async fetchAndNormalize({ condition, status = 'RECRUITING', phase, pageSize = 100 }) {
         const cacheKey = `ct:${condition}:${status}:${phase || 'any'}:${pageSize}`;
-        const cached = await cache.get(cacheKey);
-        if (cached) return cached;
+
+        // Check cache
+        const cached = cache.get(cacheKey);
+        if (cached && Date.now() - cached.timestamp < CACHE_TTL) return cached.data;
+
         const params = { 'query.cond': condition, 'filter.overallStatus': status, pageSize };
         if (phase) params['filter.phase'] = phase;
+
         const response = await axios.get(
             `${process.env.CLINICAL_TRIALS_BASE_URL}/studies`, { params, timeout: 15000 });
+
         const normalized = this.normalize(response.data);
-        await cache.set(cacheKey, normalized);
+
+        // Store in cache
+        cache.set(cacheKey, { data: normalized, timestamp: Date.now() });
         return normalized;
     }
-    
+
     normalize(rawData) {
         return (rawData?.studies || []).map((s) => ({
             nctId: s.protocolSection?.identificationModule?.nctId || 'UNKNOWN',
@@ -24,3 +37,5 @@ async fetchAndNormalize({ condition, status = 'RECRUITING', phase, pageSize = 10
         }));
     }
 }
+
+module.exports = ClinicalTrialsAdapter;
