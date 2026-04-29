@@ -1,4 +1,4 @@
-﻿const Redis = require('ioredis');
+const Redis = require('ioredis');
 const logger = require('../utils/logger');
 
 let client;
@@ -28,7 +28,7 @@ const cache = {
     }
   },
   async del(key) {
-    try { await getClient().del(key); } catch {}
+    try { await getClient().del(key); } catch { /* ignore */ }
   },
 };
 
