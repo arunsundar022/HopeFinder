@@ -27,6 +27,7 @@ lint:
 # The TOPSIS tests are the only mandatory tests at this stage
 test:topsis:
   stage: test
+  needs: []
   image: node:20-alpine
   script:
     - cd services/trial-service
@@ -36,6 +37,7 @@ test:topsis:
 
 build:
   stage: build
+  needs: []
   image: docker:24
   services:
     - docker:24-dind
