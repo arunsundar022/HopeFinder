@@ -10,7 +10,7 @@ lint:
   script:
     - cd services/$SERVICE_NAME
     - npm ci
-    - npm run lint
+    - npx eslint .
   parallel:
     matrix:
       - SERVICE_NAME:
