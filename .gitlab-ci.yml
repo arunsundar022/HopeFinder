@@ -8,21 +8,21 @@ lint:
   stage: lint
   image: node:20-alpine
   script:
-    - cd services/$SERVICE_NAME
-    - npm ci
-    - npx eslint .
-  parallel:
-    matrix:
-      - SERVICE_NAME:
-          - admin-service
-          - auth-service
-          - definition-service
-          - export-service
-          - notification-service
-          - profile-service
-          - scan-service
-          - trial-service
-          - watchlist-service
+    - |
+      SERVICES="admin-service auth-service definition-service export-service notification-service profile-service scan-service trial-service watchlist-service"
+      PIDS=""
+      for S in $SERVICES; do
+        (
+          echo "Linting $S..."
+          cd services/$S
+          npm ci --quiet
+          npx eslint .
+        ) &
+        PIDS="$PIDS $!"
+      done
+      for PID in $PIDS; do
+        wait $PID || exit 1
+      done
 
 # The TOPSIS tests are the only mandatory tests at this stage
 test:topsis:
@@ -44,22 +44,22 @@ build:
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
-    - docker build -t "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA" -f services/$SERVICE_NAME/Dockerfile services/$SERVICE_NAME
-    - docker push "$CI_REGISTRY_IMAGE/$SERVICE_NAME:$CI_COMMIT_SHORT_SHA"
+    - |
+      SERVICES="admin-service auth-service definition-service export-service notification-service profile-service scan-service trial-service watchlist-service"
+      PIDS=""
+      for S in $SERVICES; do
+        (
+          echo "Building $S..."
+          docker build -t "$CI_REGISTRY_IMAGE/$S:$CI_COMMIT_SHORT_SHA" -f services/$S/Dockerfile services/$S
+          docker push "$CI_REGISTRY_IMAGE/$S:$CI_COMMIT_SHORT_SHA"
+        ) &
+        PIDS="$PIDS $!"
+      done
+      for PID in $PIDS; do
+        wait $PID || exit 1
+      done
   only:
     - main
-  parallel:
-    matrix:
-      - SERVICE_NAME:
-          - admin-service
-          - auth-service
-          - definition-service
-          - export-service
-          - notification-service
-          - profile-service
-          - scan-service
-          - trial-service
-          - watchlist-service
 
 deploy:
   stage: deploy
