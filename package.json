@@ -1,0 +1,17 @@
+{
+  "name": "hopefinder",
+  "version": "1.0.0",
+  "description": "To make it easy for you to get started with GitLab, here's a list of recommended next steps.",
+  "main": "index.js",
+  "scripts": {
+    "start": "concurrently \"npm run start --prefix services/auth-service\" \"npm run start --prefix services/profile-service\" \"npm run start --prefix services/trial-service\" \"npm run start --prefix services/notification-service\" \"npm run start --prefix services/definition-service\" \"npm run start --prefix services/watchlist-service\" \"npm run start --prefix services/export-service\" \"npm run start --prefix services/scan-service\" \"npm run start --prefix services/admin-service\"",
+    "dev": "concurrently \"npm run dev --prefix services/auth-service\" \"npm run dev --prefix services/profile-service\" \"npm run dev --prefix services/trial-service\" \"npm run dev --prefix services/notification-service\" \"npm run dev --prefix services/definition-service\" \"npm run dev --prefix services/watchlist-service\" \"npm run dev --prefix services/export-service\" \"npm run dev --prefix services/scan-service\" \"npm run dev --prefix services/admin-service\"",
+    "test": "npm run test --prefix services/trial-service"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
