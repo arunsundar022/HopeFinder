@@ -12,21 +12,22 @@ import Watchlist from "../pages/Watchlist";
 import Profile from "../pages/Profile";
 import AdminUsers from "../pages/AdminUsers";
 import AdminLogs from "../pages/AdminLogs";
+import ProtectedRoute from "./ProtectedRoute";
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/auth" element={<LoginRegister />} />
-      <Route path="/onboarding1" element={<Onboarding1 />} />
-      <Route path="/onboarding2" element={<Onboarding2 />} />
-      <Route path="/onboarding3" element={<Onboarding3 />} />
-      <Route path="/onboarding4" element={<Onboarding4 />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/trials" element={<TrialResults />} />
-      <Route path="/trials/:id" element={<TrialDetail />} />
-      <Route path="/watchlist" element={<Watchlist />} />
-      <Route path="/profile" element={<Profile />} />
+      <Route path="/onboarding1" element={<ProtectedRoute><Onboarding1 /></ProtectedRoute>} />
+      <Route path="/onboarding2" element={<ProtectedRoute><Onboarding2 /></ProtectedRoute>} />
+      <Route path="/onboarding3" element={<ProtectedRoute><Onboarding3 /></ProtectedRoute>} />
+      <Route path="/onboarding4" element={<ProtectedRoute><Onboarding4 /></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/trials" element={<ProtectedRoute><TrialResults /></ProtectedRoute>} />
+      <Route path="/trials/:id" element={<ProtectedRoute><TrialDetail /></ProtectedRoute>} />
+      <Route path="/watchlist" element={<ProtectedRoute><Watchlist /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/admin/users" element={<AdminUsers />} />
       <Route path="/admin/logs" element={<AdminLogs />} />
     </Routes>

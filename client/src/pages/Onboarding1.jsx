@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadOnboarding, saveOnboarding } from "../utils/onboardingStorage";
 
 const C = {
   soil: "#3B2E1E",
@@ -223,18 +224,22 @@ const SectionTitle = ({ children }) => (
 
 export default function Onboarding1() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    dob: "",
-    sex: "Select…",
-    city: "",
-    country: "Ireland",
-    units: "metric",
-    height: "",
-    weight: "",
-  });
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const stored = loadOnboarding();
+  const [form, setForm] = useState(stored.personal);
+  const [error, setError] = useState("");
+
+  const set = (k, v) => {
+    const next = { ...form, [k]: v };
+    setForm(next);
+    saveOnboarding({ personal: next });
+  };
 
   const handleContinue = () => {
+    if (!form.dob || form.sex === "Select…" || !form.city) {
+      setError("Please complete your personal details before continuing.");
+      return;
+    }
+    setError("");
     navigate("/onboarding2");
   };
 
@@ -447,6 +452,11 @@ export default function Onboarding1() {
           />
 
           {/* Actions */}
+          {error && (
+            <div style={{ background: "#FDE8E6", border: "1px solid #F5C0B7", borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
+              <p style={{ fontSize: 13, color: C.terra }}>{error}</p>
+            </div>
+          )}
           <div
             style={{
               display: "flex",

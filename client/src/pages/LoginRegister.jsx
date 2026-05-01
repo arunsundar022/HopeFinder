@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 const C = {
   soil: "#3B2E1E", bark: "#6B5240", clay: "#A07855",
@@ -45,6 +47,8 @@ const Field = ({ label, type = "text", placeholder, value, onChange, hint }) => 
 );
 
 export default function LoginRegister() {
+  const navigate = useNavigate();
+  const { login, register, loading, error: authError } = useAuth();
   const [tab, setTab]         = useState("login");
   const [email, setEmail]     = useState("");
   const [password, setPass]   = useState("");
@@ -52,17 +56,38 @@ export default function LoginRegister() {
   const [confirm, setConfirm] = useState("");
   const [error, setError]     = useState("");
 
-  const handleLogin = () => {
-    if (!email || !password) { setError("Please fill in all fields."); return; }
+  const handleLogin = async () => {
+    if (!email || !password) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
     setError("");
-    alert("Login submitted (demo)");
+    const result = await login({ email, password });
+    if (result.success) {
+      navigate("/dashboard");
+    } else {
+      setError(result.message || "Unable to sign in. Please try again.");
+    }
   };
 
-  const handleRegister = () => {
-    if (!name || !email || !password || !confirm) { setError("Please fill in all fields."); return; }
-    if (password !== confirm) { setError("Passwords do not match."); return; }
+  const handleRegister = async () => {
+    if (!name || !email || !password || !confirm) {
+      setError("Please fill in all fields.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
+
     setError("");
-    alert("Registration submitted (demo)");
+    const result = await register({ name, email, password });
+    if (result.success) {
+      navigate("/onboarding1");
+    } else {
+      setError(result.message || "Unable to register. Please try again.");
+    }
   };
 
   return (
@@ -108,9 +133,9 @@ export default function LoginRegister() {
 
             <div style={{ padding: "28px 28px 24px" }}>
               {/* Error */}
-              {error && (
+              {(error || authError) && (
                 <div style={{ background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 8, padding: "10px 14px", marginBottom: 16 }}>
-                  <p style={{ fontSize: 13, color: C.terra }}>{error}</p>
+                  <p style={{ fontSize: 13, color: C.terra }}>{error || authError}</p>
                 </div>
               )}
 
@@ -121,7 +146,7 @@ export default function LoginRegister() {
                   <div style={{ textAlign: "right", marginBottom: 20, marginTop: -6 }}>
                     <span style={{ fontSize: 12, color: C.clay, cursor: "pointer" }}>Forgot password?</span>
                   </div>
-                  <Btn full onClick={handleLogin}>Sign in →</Btn>
+                  <Btn full disabled={loading} onClick={handleLogin}>{loading ? "Signing in…" : "Sign in →"}</Btn>
                   <div style={{ height: "0.5px", background: C.linen, margin: "20px 0" }} />
                   <p style={{ textAlign: "center", fontSize: 13, color: C.slate }}>
                     No account?{" "}
@@ -139,7 +164,7 @@ export default function LoginRegister() {
                     <span style={{ color: C.clay }}>Terms of Service</span> and{" "}
                     <span style={{ color: C.clay }}>Privacy Policy</span>.
                   </p>
-                  <Btn full onClick={handleRegister}>Create account →</Btn>
+                  <Btn full disabled={loading} onClick={handleRegister}>{loading ? "Creating account…" : "Create account →"}</Btn>
                   <div style={{ height: "0.5px", background: C.linen, margin: "20px 0" }} />
                   <p style={{ textAlign: "center", fontSize: 13, color: C.slate }}>
                     Already have an account?{" "}
