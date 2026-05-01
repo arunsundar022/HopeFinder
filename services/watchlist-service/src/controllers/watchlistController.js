@@ -56,3 +56,36 @@ exports.getActiveInternal = async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch active subscriptions' });
   }
 };
+
+exports.exportCsv = async (req, res) => {
+  try {
+    const subs = await Subscription.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const header = ['ID', 'Condition Code', 'Condition Name', 'Alert Threshold', 'Active', 'Last Scanned At', 'Created At'];
+    const escapeCsv = (value) => {
+      if (value == null) return '';
+      const str = String(value);
+      if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const csvRows = subs.map((sub) => [
+      escapeCsv(sub._id),
+      escapeCsv(sub.conditionCode),
+      escapeCsv(sub.conditionName),
+      escapeCsv(sub.alertThreshold),
+      escapeCsv(sub.active),
+      escapeCsv(sub.lastScannedAt ? sub.lastScannedAt.toISOString() : ''),
+      escapeCsv(sub.createdAt ? sub.createdAt.toISOString() : ''),
+    ].join(','));
+
+    const csv = [header.join(','), ...csvRows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="hopefinder-watchlist-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send(csv);
+  } catch (err) {
+    logger.error('exportCsv error', { err: err.message });
+    res.status(500).json({ error: 'Failed to export watchlist' });
+  }
+};

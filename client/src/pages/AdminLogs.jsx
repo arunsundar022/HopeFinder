@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { exportLogs as exportAdminLogs, fetchLogs } from "../api/adminApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -130,11 +131,12 @@ const Divider = ({ margin = "16px 0" }) => <div style={{ height: "0.5px", backgr
 
 export default function AdminLogs() {
   const navigate = useNavigate();
-  const [logs, setLogs] = useState(LOGS);
+  const [logs, setLogs] = useState([]);
   const [search, setSearch] = useState("");
   const [userFilter, setUserFilter] = useState("All");
   const [actionFilter, setActionFilter] = useState("All");
   const [levelFilter, setLevelFilter] = useState("All");
+  const [error, setError] = useState("");
 
   const users = ["All", ...new Set(LOGS.map(l => l.user))];
   const actions = ["All", ...new Set(LOGS.map(l => l.action))];
@@ -148,6 +150,17 @@ export default function AdminLogs() {
     const matchesLevel = levelFilter === "All" || l.level === levelFilter;
     return matchesSearch && matchesUser && matchesAction && matchesLevel;
   });
+
+  useEffect(() => {
+    fetchLogs()
+      .then((data) => {
+        setLogs(Array.isArray(data) ? data : LOGS);
+      })
+      .catch(() => {
+        setError("Unable to fetch logs. Displaying cached records.");
+        setLogs(LOGS);
+      });
+  }, []);
 
   // Simulate real-time log updates
   useEffect(() => {
@@ -171,18 +184,28 @@ export default function AdminLogs() {
     if (routes[link]) navigate(routes[link]);
   };
 
-  const exportLogs = () => {
-    const csv = [
-      ["Timestamp", "User", "Action", "Level", "Details"],
-      ...filteredLogs.map(l => [l.timestamp, l.user, l.action, l.level, l.details])
-    ].map(row => row.join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `hopefinder-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const exportLogs = async () => {
+    try {
+      const blob = await exportAdminLogs({ level: levelFilter !== "All" ? levelFilter : undefined });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hopefinder-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      const csv = [
+        ["Timestamp", "User", "Action", "Level", "Details"],
+        ...filteredLogs.map(l => [l.timestamp, l.user, l.action, l.level, l.details])
+      ].map(row => row.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hopefinder-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   };
 
   return (
@@ -211,6 +234,11 @@ export default function AdminLogs() {
 
         {/* Filters */}
         <Card style={{ marginBottom: 20 }} pad="18px 20px">
+          {error && (
+            <div style={{ padding: "10px 14px", marginBottom: 12, borderRadius: 8, background: C.cream, border: `1px solid ${C.linen}` }}>
+              <p style={{ fontSize: 12, color: C.bark }}>{error}</p>
+            </div>
+          )}
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             {/* Search */}
             <div style={{ position: "relative", flex: "1 1 200px" }}>
