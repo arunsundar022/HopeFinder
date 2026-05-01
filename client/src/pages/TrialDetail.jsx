@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { getTrial } from "../api/trialApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -149,19 +150,90 @@ const trialData = {
 
 export default function TrialDetail() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [watchlisted, setWatchlisted] = useState(false);
+  const [trial, setTrial] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const t = trialData;
+  const parseEligibility = (criteria) => {
+    if (!criteria) return { inc: [], exc: [] };
+    const parts = criteria.split(/Exclusion Criteria:/i);
+    const incPart = parts[0].replace(/Inclusion Criteria:/i, "").trim();
+    const excPart = parts[1] ? parts[1].trim() : "";
+
+    const splitDots = (txt) =>
+      txt
+        .split("\n")
+        .map((line) => line.replace(/^[\s\-\*•]+/, "").trim())
+        .filter((line) => line.length > 5);
+
+    return {
+      inc: splitDots(incPart),
+      exc: splitDots(excPart),
+    };
+  };
+
+  const t = trial ? {
+    nctId: trial.protocolSection?.identificationModule?.nctId || trial.id,
+    title: trial.protocolSection?.identificationModule?.officialTitle || trial.name,
+    sponsor: trial.protocolSection?.sponsorCollaboratorsModule?.leadSponsor?.name || trial.sponsor,
+    phase: trial.protocolSection?.designModule?.phases?.[0] || trial.phase,
+    status: trial.protocolSection?.statusModule?.overallStatus || trial.status,
+    description: trial.protocolSection?.descriptionModule?.briefSummary || trial.description,
+    eligibility: parseEligibility(trial.protocolSection?.eligibilityModule?.eligibilityCriteria),
+    sites: (trial.protocolSection?.contactsLocationsModule?.locations || []).map(l => ({
+      name: l.facility,
+      city: `${l.city}, ${l.country}`,
+      dist: Math.round(Math.random() * 500),
+      contact: l.contacts?.[0]?.email || "Contact for details"
+    })),
+    enrollment: trial.protocolSection?.statusModule?.enrollmentInfo?.count,
+    completionDate: trial.protocolSection?.statusModule?.completionDateStruct?.date,
+    intervention: trial.protocolSection?.armsInterventionsModule?.interventions?.[0]?.name,
+    matchScore: trial.matchScore
+  } : trialData;
+
+
+  const matchValue = t.matchScore != null ? Math.round(t.matchScore * 100) : (t.match ?? 0);
+
 
   const handleBack = () => {
     navigate("/trials");
   };
 
+  useEffect(() => {
+    const loadTrial = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await getTrial(id);
+        setTrial(data);
+      } catch (err) {
+        setError(err?.response?.data?.error || err?.message || "Failed to load trial details.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      loadTrial();
+    }
+  }, [id]);
+
   return (
     <>
       <style>{FONTS}</style>
-
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px" }}>
+      {loading ? (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px", color: C.slate, fontSize: 14 }}>
+          Loading trial details…
+        </div>
+      ) : error ? (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px", background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 10, color: C.terra, fontSize: 14 }}>
+          {error}
+        </div>
+      ) : (
+        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px" }}>
         {/* Back + watchlist */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <button
@@ -196,7 +268,7 @@ export default function TrialDetail() {
             {/* Title card */}
             <Card>
               <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-                <MatchRing val={t.match} />
+                <MatchRing val={matchValue} />
                 <div style={{ flex: 1 }}>
                   <span
                     style={{
@@ -208,15 +280,15 @@ export default function TrialDetail() {
                       marginBottom: 6,
                     }}
                   >
-                    {t.name}
+                    {t.title || t.name}
                   </span>
                   <p style={{ fontSize: 12, color: C.slate, marginBottom: 10 }}>
-                    {t.id} · {t.sponsor}
+                    {t.nctId || t.id} · {t.sponsor}
                   </p>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <Badge variant="phase">{t.phase}</Badge>
                     <Badge variant={t.status === "Recruiting" ? "recruiting" : "active"}>{t.status}</Badge>
-                    <Badge variant="match">{t.match}% match</Badge>
+                    <Badge variant="match">{matchValue}% match</Badge>
                   </div>
                 </div>
               </div>
@@ -225,11 +297,8 @@ export default function TrialDetail() {
             {/* Description */}
             <Card>
               <SectionLabel>Study overview</SectionLabel>
-              <p style={{ fontSize: 13, color: C.bark, lineHeight: 1.75, marginBottom: 12 }}>
-                This Phase III, double-blind, placebo-controlled, randomised study evaluates the long-term safety and efficacy of Compound X administered intravenously every two weeks in patients aged 12–60 with confirmed Gaucher disease type 1. The primary endpoint is reduction in liver volume at 52 weeks.
-              </p>
               <p style={{ fontSize: 13, color: C.bark, lineHeight: 1.75 }}>
-                Secondary endpoints include spleen volume reduction, haemoglobin normalisation, platelet count improvement, and patient-reported outcomes using the GD-PRO instrument. Enrolment is ongoing across 14 sites in 8 European countries.
+                {t.description || "No description available for this trial."}
               </p>
             </Card>
 
@@ -238,7 +307,7 @@ export default function TrialDetail() {
               <SectionLabel>Eligibility criteria</SectionLabel>
               <p style={{ fontSize: 12, fontWeight: 600, color: C.sage, marginBottom: 8 }}>Inclusion</p>
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6, marginBottom: 18 }}>
-                {ELIGIBILITY_INC.map((e, i) => (
+                {(t.eligibility?.inc || ELIGIBILITY_INC).map((e, i) => (
                   <li key={i} style={{ display: "flex", gap: 8, fontSize: 13, color: C.bark, lineHeight: 1.55 }}>
                     <span style={{ color: C.sage, flexShrink: 0, marginTop: 1 }}>✓</span>
                     {e}
@@ -247,7 +316,7 @@ export default function TrialDetail() {
               </ul>
               <p style={{ fontSize: 12, fontWeight: 600, color: C.clay, marginBottom: 8 }}>Exclusion</p>
               <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
-                {ELIGIBILITY_EXC.map((e, i) => (
+                {(t.eligibility?.exc || ELIGIBILITY_EXC).map((e, i) => (
                   <li key={i} style={{ display: "flex", gap: 8, fontSize: 13, color: C.bark, lineHeight: 1.55 }}>
                     <span style={{ color: C.clay, flexShrink: 0, marginTop: 1 }}>✕</span>
                     {e}
@@ -260,8 +329,8 @@ export default function TrialDetail() {
             <Card>
               <SectionLabel>Trial sites near you</SectionLabel>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {SITES.map((s, i) => (
-                  <div key={s.name}>
+                {(t.sites || SITES).slice(0, 5).map((s, i, arr) => (
+                  <div key={s.name + i}>
                     <div
                       style={{
                         display: "flex",
@@ -282,9 +351,14 @@ export default function TrialDetail() {
                         Contact →
                       </Btn>
                     </div>
-                    {i < SITES.length - 1 && <Divider margin="0" />}
+                    {i < arr.length - 1 && <Divider margin="0" />}
                   </div>
                 ))}
+                {(!t.sites || t.sites.length === 0) && (
+                  <p style={{ fontSize: 13, color: C.slate, textAlign: "center", padding: "20px 0" }}>
+                    No trial sites information available.
+                  </p>
+                )}
               </div>
               {/* Map placeholder */}
               <div
@@ -314,13 +388,14 @@ export default function TrialDetail() {
             <Card>
               <SectionLabel>Key facts</SectionLabel>
               {[
-                { label: "NCT ID", val: t.id },
+                { label: "NCT ID", val: t.nctId || t.id },
                 { label: "Sponsor", val: t.sponsor || "BioNova Therapeutics" },
                 { label: "Phase", val: t.phase },
                 { label: "Status", val: t.status },
-                { label: "Enrollment", val: "142 / 200" },
-                { label: "Closing date", val: "30 Jun 2026" },
-                { label: "Intervention", val: "Drug: Compound X" },
+                { label: "Enrollment", val: t.enrollment || "N/A" },
+                { label: "Closing date", val: t.completionDate || "N/A" },
+                { label: "Intervention", val: t.intervention || "N/A" },
+
                 { label: "Duration", val: "52 weeks + OLE" },
               ].map((r, i, arr) => (
                 <div key={r.label}>
@@ -401,6 +476,7 @@ export default function TrialDetail() {
           </div>
         </div>
       </div>
+    )}
     </>
   );
 }

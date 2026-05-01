@@ -81,6 +81,9 @@ exports.getTrialById = async (req, res) => {
     res.json(response.data);
   } catch (err) {
     logger.error('getTrialById error', { err: err.message });
+    if (err.response?.status === 404) {
+      return res.status(404).json({ error: 'Trial not found on ClinicalTrials.gov' });
+    }
     res.status(500).json({ error: 'Failed to fetch trial' });
   }
 };

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadOnboarding, saveOnboarding } from "../utils/onboardingStorage";
 
 const C = {
   soil: "#3B2E1E",
@@ -187,22 +188,23 @@ const scoreColor = (v) => (v >= 70 ? C.sage : v >= 40 ? C.clay : C.slate);
 
 export default function Onboarding3() {
   const navigate = useNavigate();
-  const [weights, setWeights] = useState({
-    distance: 70,
-    phase: 60,
-    status: 80,
-    alignment: 90,
-  });
-  const [phase, setPhase] = useState("Phase III / IV");
-  const [dist, setDist] = useState(100);
+  const stored = loadOnboarding();
+  const [weights, setWeights] = useState(stored.priorities.weights);
+  const [phase, setPhase] = useState(stored.priorities.phase);
+  const [dist, setDist] = useState(stored.priorities.distance);
 
-  const setW = (k, v) => setWeights((w) => ({ ...w, [k]: v }));
+  const setW = (k, v) => {
+    const next = { ...weights, [k]: v };
+    setWeights(next);
+    saveOnboarding({ priorities: { weights: next, phase, distance: dist } });
+  };
 
   const handleBack = () => {
     navigate("/onboarding2");
   };
 
   const handleContinue = () => {
+    saveOnboarding({ priorities: { weights, phase, distance: dist } });
     navigate("/onboarding4");
   };
 
@@ -354,7 +356,10 @@ export default function Onboarding3() {
             {PHASES.map((p) => (
               <button
                 key={p}
-                onClick={() => setPhase(p)}
+                onClick={() => {
+                  setPhase(p);
+                  saveOnboarding({ priorities: { weights, phase: p, distance: dist } });
+                }}
                 style={{
                   padding: "10px 12px",
                   borderRadius: 8,
@@ -390,7 +395,10 @@ export default function Onboarding3() {
             {DISTANCES.map((d) => (
               <button
                 key={d}
-                onClick={() => setDist(d)}
+                onClick={() => {
+                  setDist(d);
+                  saveOnboarding({ priorities: { weights, phase, distance: d } });
+                }}
                 style={{
                   padding: "8px 18px",
                   borderRadius: 8,
@@ -406,7 +414,10 @@ export default function Onboarding3() {
               </button>
             ))}
             <button
-              onClick={() => setDist(9999)}
+              onClick={() => {
+                setDist(9999);
+                saveOnboarding({ priorities: { weights, phase, distance: 9999 } });
+              }}
               style={{
                 padding: "8px 18px",
                 borderRadius: 8,
