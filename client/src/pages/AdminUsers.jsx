@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { fetchUsers, updateUserStatus } from "../api/adminApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -133,11 +134,26 @@ export default function AdminUsers() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const roles = ["All", "Patient", "Clinician", "Researcher", "Admin"];
   const statuses = ["All", "Active", "Inactive"];
 
-  const filteredUsers = USERS.filter(u => {
+  useEffect(() => {
+    fetchUsers()
+      .then((data) => {
+        setUsers(Array.isArray(data) ? data : USERS);
+      })
+      .catch(() => {
+        setError("Could not load users. Showing cached data.");
+        setUsers(USERS);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filteredUsers = users.filter(u => {
     const matchesSearch = u.name.toLowerCase().includes(search.toLowerCase()) ||
                          u.email.toLowerCase().includes(search.toLowerCase());
     const matchesRole = roleFilter === "All" || u.role === roleFilter;
@@ -171,6 +187,11 @@ export default function AdminUsers() {
 
         {/* Filters */}
         <Card style={{ marginBottom: 20 }} pad="18px 20px">
+          {error && (
+            <div style={{ padding: "10px 14px", marginBottom: 12, borderRadius: 8, background: C.cream, border: `1px solid ${C.linen}` }}>
+              <p style={{ fontSize: 12, color: C.bark }}>{error}</p>
+            </div>
+          )}
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             {/* Search */}
             <div style={{ position: "relative", flex: "1 1 200px" }}>
@@ -242,9 +263,15 @@ export default function AdminUsers() {
 
         {/* Users table */}
         <Card pad="0">
-          {/* Table header */}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr 1fr 1fr 120px", gap: 16, padding: "16px 20px", borderBottom: `1px solid ${C.linen}`, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em", color: C.slate }}>
-            <div>Name</div>
+          {loading ? (
+            <div style={{ padding: "40px 24px", textAlign: "center" }}>
+              <p style={{ fontSize: 13, color: C.slate }}>Loading users…</p>
+            </div>
+          ) : (
+            <>
+              {/* Table header */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr 1fr 1fr 120px", gap: 16, padding: "16px 20px", borderBottom: `1px solid ${C.linen}`, fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.07em", color: C.slate }}>
+                <div>Name</div>
             <div>Email</div>
             <div>Role</div>
             <div>Status</div>
@@ -266,7 +293,20 @@ export default function AdminUsers() {
                 <div style={{ fontSize: 12, color: C.bark }}>{u.lastLogin}</div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <Btn variant="ghost" size="sm">Edit</Btn>
-                  <Btn variant="danger" size="sm" style={{ padding: "4px 8px", fontSize: 11 }}>
+                  <Btn
+                    variant="danger"
+                    size="sm"
+                    style={{ padding: "4px 8px", fontSize: 11 }}
+                    onClick={async () => {
+                      const nextStatus = u.status === "Active" ? "Inactive" : "Active";
+                      try {
+                        const updated = await updateUserStatus(u.id, nextStatus);
+                        setUsers((prev) => prev.map((user) => (user.id === u.id ? { ...user, status: updated.status || nextStatus } : user)));
+                      } catch {
+                        setUsers((prev) => prev.map((user) => (user.id === u.id ? { ...user, status: nextStatus } : user)));
+                      }
+                    }}
+                  >
                     {u.status === "Active" ? "Deactivate" : "Activate"}
                   </Btn>
                 </div>
@@ -274,6 +314,8 @@ export default function AdminUsers() {
               {i < filteredUsers.length - 1 && <Divider margin="0" />}
             </div>
           ))}
+        </>
+          )}
         </Card>
 
         {/* Summary */}

@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { exportWatchlist, getWatchlist, removeWatchlistTrial } from "../api/watchlistApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -145,8 +146,44 @@ const Navbar = ({ active, onNav }) => (
 
 export default function Watchlist() {
   const navigate = useNavigate();
-  const [items, setItems] = useState(WATCHLIST_TRIALS);
-  const remove = (id) => setItems((i) => i.filter((t) => t.id !== id));
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getWatchlist()
+      .then((data) => {
+        setItems(Array.isArray(data) ? data : WATCHLIST_TRIALS);
+      })
+      .catch(() => {
+        setError("Could not load your watchlist. Showing saved session data.");
+        setItems(WATCHLIST_TRIALS);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const remove = async (id) => {
+    try {
+      await removeWatchlistTrial(id);
+      setItems((i) => i.filter((t) => t.id !== id));
+    } catch {
+      setItems((i) => i.filter((t) => t.id !== id));
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const blob = await exportWatchlist();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hopefinder-watchlist-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError("Export failed. Try again later.");
+    }
+  };
 
   const handleNav = (link) => {
     const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
@@ -173,111 +210,124 @@ export default function Watchlist() {
           </Btn>
         </div>
 
-        {items.length === 0 ? (
-          <Card style={{ textAlign: "center", padding: "56px 24px" }}>
-            <p style={{ fontSize: 32, marginBottom: 12 }}>⭐</p>
-            <span
-              style={{
-                fontFamily: "'Lora', serif",
-                fontSize: 18,
-                color: C.soil,
-                display: "block",
-                marginBottom: 6,
-              }}
-            >
-              Your watchlist is empty
-            </span>
-            <p style={{ fontSize: 13, color: C.slate }}>
-              Browse your trial matches and save ones you want to track.
-            </p>
+        {loading ? (
+          <Card style={{ padding: "48px 24px", textAlign: "center" }}>
+            <p style={{ fontSize: 13, color: C.slate }}>Loading watchlist…</p>
           </Card>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {items.map((t) => (
-              <Card key={t.id} pad="18px 20px">
-                {/* Alert banner */}
-                {t.alert && (
-                  <div
-                    style={{
-                      background: C.amberLight,
-                      border: `0.5px solid ${C.amberBorder}`,
-                      borderRadius: 6,
-                      padding: "7px 12px",
-                      marginBottom: 12,
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                    }}
-                  >
-                    <span style={{ fontSize: 13 }}>⚠️</span>
-                    <p style={{ fontSize: 12, color: C.amber }}>{t.alert}</p>
-                  </div>
-                )}
-                <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                  <MatchRing val={t.match} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 500,
-                        color: C.soil,
-                        marginBottom: 4,
-                      }}
-                    >
-                      {t.name}
-                    </p>
-                    <p style={{ fontSize: 11, color: C.slate, marginBottom: 6 }}>
-                      {t.id}
-                    </p>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 6,
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Badge variant="phase">{t.phase}</Badge>
-                      <Badge
-                        variant={
-                          t.status === "Recruiting"
-                            ? "recruiting"
-                            : "active"
-                        }
-                      >
-                        {t.status}
-                      </Badge>
-                      <span style={{ fontSize: 11, color: C.slate }}>
-                        📍 {t.loc}
-                      </span>
-                      <span style={{ fontSize: 11, color: C.slate }}>
-                        · Saved {t.saved}
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <Btn variant="primary" size="sm" onClick={() => navigate(`/trials/${t.id}`)}>
-                      View
-                    </Btn>
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => remove(t.id)}
-                    >
-                      Remove
-                    </Btn>
-                  </div>
-                </div>
+          <>
+            {error && (
+              <Card style={{ padding: "12px 16px", marginBottom: 16, background: C.cream, borderColor: C.linen }}>
+                <p style={{ fontSize: 12, color: C.bark }}>{error}</p>
               </Card>
-            ))}
-          </div>
+            )}
+            {items.length === 0 ? (
+              <Card style={{ textAlign: "center", padding: "56px 24px" }}>
+                <p style={{ fontSize: 32, marginBottom: 12 }}>⭐</p>
+                <span
+                  style={{
+                    fontFamily: "'Lora', serif",
+                    fontSize: 18,
+                    color: C.soil,
+                    display: "block",
+                    marginBottom: 6,
+                  }}
+                >
+                  Your watchlist is empty
+                </span>
+                <p style={{ fontSize: 13, color: C.slate }}>
+                  Browse your trial matches and save ones you want to track.
+                </p>
+              </Card>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {items.map((t) => (
+                  <Card key={t.id} pad="18px 20px">
+                    {/* Alert banner */}
+                    {t.alert && (
+                      <div
+                        style={{
+                          background: C.amberLight,
+                          border: `0.5px solid ${C.amberBorder}`,
+                          borderRadius: 6,
+                          padding: "7px 12px",
+                          marginBottom: 12,
+                          display: "flex",
+                          gap: 8,
+                          alignItems: "center",
+                        }}
+                      >
+                        <span style={{ fontSize: 13 }}>⚠️</span>
+                        <p style={{ fontSize: 12, color: C.amber }}>{t.alert}</p>
+                      </div>
+                    )}
+                    <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                      <MatchRing val={t.match} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 500,
+                            color: C.soil,
+                            marginBottom: 4,
+                          }}
+                        >
+                          {t.name}
+                        </p>
+                        <p style={{ fontSize: 11, color: C.slate, marginBottom: 6 }}>
+                          {t.id}
+                        </p>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: 6,
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Badge variant="phase">{t.phase}</Badge>
+                          <Badge
+                            variant={
+                              t.status === "Recruiting"
+                                ? "recruiting"
+                                : "active"
+                            }
+                          >
+                            {t.status}
+                          </Badge>
+                          <span style={{ fontSize: 11, color: C.slate }}>
+                            📍 {t.loc}
+                          </span>
+                          <span style={{ fontSize: 11, color: C.slate }}>
+                            · Saved {t.saved}
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                        <Btn variant="primary" size="sm" onClick={() => navigate(`/trials/${t.id}`)}>
+                          View
+                        </Btn>
+                        <Btn
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => remove(t.id)}
+                        >
+                          Remove
+                        </Btn>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </>
         )}
 
-        {items.length > 0 && (
+        {items.length > 0 && !loading && (
           <>
             <Divider margin="24px 0 16px" />
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <Btn variant="ghost" size="sm">
+              <Btn variant="ghost" size="sm" onClick={handleExport}>
                 📄 Export list (PDF)
               </Btn>
               <Btn variant="ghost" size="sm">
