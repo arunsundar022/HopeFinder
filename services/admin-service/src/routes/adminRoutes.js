@@ -12,11 +12,25 @@ router.get(
   ctrl.listUsers
 );
 
+router.patch(
+  '/api/admin/users/:id',
+  verifyJWT,
+  requireAdmin,
+  ctrl.updateUserStatus
+);
+
 router.get(
   '/api/admin/logs',
   verifyJWT,
   requireAdmin,
   ctrl.getLogs
+);
+
+router.get(
+  '/api/admin/logs/export',
+  verifyJWT,
+  requireAdmin,
+  ctrl.exportLogs
 );
 
 module.exports = router;
