@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getProfile } from "../api/profileApi";
+import { getRankedTrials } from "../api/trialApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -149,20 +151,60 @@ const Divider = ({ margin = "16px 0" }) => <div style={{ height: "0.5px", backgr
 
 export default function TrialResults() {
   const navigate = useNavigate();
+  const [trials, setTrials] = useState(TRIALS);
+  const [profile, setProfile] = useState(null);
   const [sort, setSort] = useState("match");
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [view, setView] = useState("list");
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [refreshCount, setRefreshCount] = useState(0);
 
   const phases = ["All", "Phase I", "Phase II", "Phase III", "Phase IV"];
-  const sorted = [...TRIALS]
-    .filter((t) => filter === "All" || t.phase === filter)
-    .filter(
-      (t) =>
-        t.name.toLowerCase().includes(search.toLowerCase()) ||
-        t.id.toLowerCase().includes(search.toLowerCase())
+
+  useEffect(() => {
+    const loadResults = async () => {
+      setLoading(true);
+      setApiError("");
+      try {
+        const profileData = await getProfile();
+        setProfile(profileData);
+        const condition = profileData?.diagnosis?.name || profileData?.diagnosis?.code;
+        if (!condition) {
+          setApiError("Please complete your diagnosis in your profile before searching trials.");
+          return;
+        }
+
+        const response = await getRankedTrials(condition);
+        setTrials(response.trials || []);
+      } catch (err) {
+        setApiError(err?.response?.data?.error || err?.message || "Unable to fetch trial matches.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadResults();
+  }, [refreshCount]);
+
+  const sorted = [...trials]
+    .filter((t) =>
+      filter === "All" ||
+      t.phase?.toLowerCase().includes(filter.toLowerCase())
     )
-    .sort((a, b) => (sort === "match" ? b.match - a.match : a.dist - b.dist));
+    .filter((t) => {
+      const name = (t.title || t.name || "").toLowerCase();
+      const id = (t.nctId || t.id || "").toLowerCase();
+      return name.includes(search.toLowerCase()) || id.includes(search.toLowerCase());
+    })
+    .sort((a, b) => {
+      const aMatch = a.matchScore ?? a.match ?? 0;
+      const bMatch = b.matchScore ?? b.match ?? 0;
+      const aDist = a.dist ?? a.distance ?? 0;
+      const bDist = b.dist ?? b.distance ?? 0;
+      return sort === "match" ? bMatch - aMatch : aDist - bDist;
+    });
 
   const handleNav = (link) => {
     const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
@@ -183,8 +225,17 @@ export default function TrialResults() {
               Showing <strong style={{ color: C.sage }}>{sorted.length}</strong> trials ranked by your TOPSIS Hope Score
             </p>
           </div>
-          <Btn variant="primary">🔄 Refresh results</Btn>
+          <Btn variant="primary" onClick={() => setRefreshCount((count) => count + 1)} disabled={loading}>
+            {loading ? "Refreshing…" : "🔄 Refresh results"}
+          </Btn>
         </div>
+        {(apiError || (!loading && !sorted.length && trials.length === 0)) && (
+          <div style={{ background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 8, padding: "12px 14px", marginBottom: 18 }}>
+            <p style={{ margin: 0, fontSize: 13, color: C.terra }}>
+              {apiError || "No trials matched your profile yet. Please update your diagnosis or preferences."}
+            </p>
+          </div>
+        )}
 
         {/* Toolbar */}
         <Card style={{ marginBottom: 20 }} pad="14px 18px">
@@ -295,9 +346,9 @@ export default function TrialResults() {
         {view === "list" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {sorted.map((t) => (
-              <Card key={t.id} pad="16px 20px">
+              <Card key={t.nctId || t.id} pad="16px 20px">
                 <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                  <MatchRing val={t.match} />
+                  <MatchRing val={t.matchScore ?? t.match ?? 0} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 5 }}>
                       <p
@@ -310,18 +361,20 @@ export default function TrialResults() {
                           whiteSpace: "nowrap",
                         }}
                       >
-                        {t.name}
+                        {t.title || t.name}
                       </p>
                     </div>
                     <p style={{ fontSize: 11, color: C.slate, marginBottom: 6 }}>
-                      {t.id} · {t.sponsor}
+                      {t.nctId || t.id}{t.sponsor ? ` · ${t.sponsor}` : ""}
                     </p>
                     <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                       <Badge variant="phase">{t.phase}</Badge>
                       <Badge variant={t.status === "Recruiting" ? "recruiting" : "active"}>{t.status}</Badge>
-                      <span style={{ fontSize: 11, color: C.slate }}>📍 {t.loc} ({t.dist} km)</span>
-                      <span style={{ fontSize: 11, color: C.slate }}>· Updated {t.updated}</span>
-                      <span style={{ fontSize: 11, color: C.slate }}>· {t.enrolled} enrolled</span>
+                      <span style={{ fontSize: 11, color: C.slate }}>
+                        📍 {t.loc || (t.locations?.[0]?.facility ?? "Unknown location")} ({t.dist ?? t.distance ?? 0} km)
+                      </span>
+                      {t.updated && <span style={{ fontSize: 11, color: C.slate }}>· Updated {t.updated}</span>}
+                      {t.enrolled && <span style={{ fontSize: 11, color: C.slate }}>· {t.enrolled} enrolled</span>}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
@@ -329,7 +382,7 @@ export default function TrialResults() {
                     <Btn
                       variant="primary"
                       size="sm"
-                      onClick={() => navigate(`/trials/${t.id}`)}
+                      onClick={() => navigate(`/trials/${t.nctId || t.id}`)}
                     >
                       View →
                     </Btn>
@@ -341,27 +394,27 @@ export default function TrialResults() {
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }}>
             {sorted.map((t) => (
-              <Card key={t.id} pad="18px 20px">
+              <Card key={t.nctId || t.id} pad="18px 20px">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                  <MatchRing val={t.match} />
+                  <MatchRing val={t.matchScore ?? t.match ?? 0} />
                   <Btn variant="ghost" size="sm">⭐</Btn>
                 </div>
-                <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 4, lineHeight: 1.4 }}>{t.name}</p>
+                <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 4, lineHeight: 1.4 }}>{t.title || t.name}</p>
                 <p style={{ fontSize: 11, color: C.slate, marginBottom: 10 }}>
-                  {t.id} · {t.sponsor}
+                  {t.nctId || t.id}{t.sponsor ? ` · ${t.sponsor}` : ""}
                 </p>
                 <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 12 }}>
                   <Badge variant="phase">{t.phase}</Badge>
                   <Badge variant={t.status === "Recruiting" ? "recruiting" : "active"}>{t.status}</Badge>
                 </div>
                 <p style={{ fontSize: 11, color: C.slate, marginBottom: 12 }}>
-                  📍 {t.loc} · {t.dist} km
+                  📍 {t.loc || (t.locations?.[0]?.facility ?? "Unknown location")} · {t.dist ?? t.distance ?? 0} km
                 </p>
                 <Btn
                   variant="primary"
                   size="sm"
                   style={{ width: "100%" }}
-                  onClick={() => navigate(`/trials/${t.id}`)}
+                  onClick={() => navigate(`/trials/${t.nctId || t.id}`)}
                 >
                   View details →
                 </Btn>

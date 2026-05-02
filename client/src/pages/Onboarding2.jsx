@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadOnboarding, saveOnboarding } from "../utils/onboardingStorage";
 
 const C = {
   soil: "#3B2E1E",
@@ -179,10 +180,12 @@ const Btn = ({
 
 export default function Onboarding2() {
   const navigate = useNavigate();
+  const stored = loadOnboarding();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [notes, setNotes] = useState("");
+  const [selected, setSelected] = useState(stored.diagnosis.condition);
+  const [notes, setNotes] = useState(stored.diagnosis.notes);
+  const [error, setError] = useState("");
 
   const results = ORPHAS.filter(
     (r) =>
@@ -194,6 +197,7 @@ export default function Onboarding2() {
     setSelected(r);
     setQuery("");
     setOpen(false);
+    saveOnboarding({ diagnosis: { condition: r, notes } });
   };
 
   const handleBack = () => {
@@ -201,6 +205,12 @@ export default function Onboarding2() {
   };
 
   const handleContinue = () => {
+    if (!selected) {
+      setError("Choose a diagnosis before continuing.");
+      return;
+    }
+    setError("");
+    saveOnboarding({ diagnosis: { condition: selected, notes } });
     navigate("/onboarding3");
   };
 
@@ -308,6 +318,12 @@ export default function Onboarding2() {
               >
                 ×
               </button>
+            </div>
+          )}
+
+          {error && (
+            <div style={{ background: "#FDE8E6", border: "1px solid #F5C0B7", borderRadius: 8, padding: "10px 14px", marginBottom: 18 }}>
+              <p style={{ fontSize: 13, color: C.terra }}>{error}</p>
             </div>
           )}
 
@@ -468,7 +484,11 @@ export default function Onboarding2() {
             rows={3}
             placeholder="e.g. confirmed by genetic testing, currently on treatment X…"
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setNotes(next);
+              saveOnboarding({ diagnosis: { condition: selected, notes: next } });
+            }}
             style={{
               width: "100%",
               padding: "10px 13px",

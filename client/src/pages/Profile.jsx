@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { getProfile, upsertProfile, updateProfileWeights } from "../api/profileApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -105,32 +106,97 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
 
 export default function Profile() {
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [profileData, setProfileData] = useState(null);
+
   const [form, setForm] = useState({
-    name: "Jane Doe",
-    email: "jane.doe@example.com",
-    dob: "1990-03-12",
+    name: "",
+    email: "",
+    dob: "",
     sex: "Female",
-    city: "Dublin",
-    country: "Ireland",
-    height: "168",
-    weight: "62",
+    city: "",
+    country: "",
+    height: "",
+    weight: "",
     units: "metric",
   });
   const [weights, setWeights] = useState({
-    distance: 70,
-    phase: 60,
-    status: 80,
-    alignment: 90,
+    distance: 35,
+    phase: 30,
+    status: 10,
+    symptomMatch: 25,
   });
   const [saved, setSaved] = useState(false);
   const [tab, setTab] = useState("personal");
 
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const data = await getProfile();
+        setProfileData(data);
+        if (data) {
+          setForm({
+            name: data.name || "Jane Doe",
+            email: data.email || "jane.doe@example.com",
+            dob: data.biometrics?.dateOfBirth?.split("T")[0] || "",
+            sex: data.biometrics?.biologicalSex || "Female",
+            city: data.location?.city || "",
+            country: data.location?.country || "",
+            height: data.biometrics?.heightCm || "",
+            weight: data.biometrics?.weightKg || "",
+            units: "metric",
+          });
+          if (data.weights) {
+            setWeights({
+              distance: Math.round(data.weights.distance * 100),
+              phase: Math.round(data.weights.phase * 100),
+              status: Math.round(data.weights.status * 100),
+              symptomMatch: Math.round(data.weights.symptomMatch * 100),
+            });
+          }
+        }
+      } catch (err) {
+        setError("Failed to load profile");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
+  }, []);
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setW = (k, v) => setWeights((w) => ({ ...w, [k]: v }));
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+  const handleSave = async () => {
+    try {
+      setError("");
+      const payload = {
+        biometrics: {
+          dateOfBirth: form.dob,
+          biologicalSex: form.sex,
+          weightKg: parseFloat(form.weight),
+          heightCm: parseFloat(form.height),
+        },
+        location: {
+          city: form.city,
+          country: form.country,
+        },
+        weights: {
+          distance: weights.distance / 100,
+          phase: weights.phase / 100,
+          status: weights.status / 100,
+          symptomMatch: weights.symptomMatch / 100,
+        }
+      };
+      
+      await upsertProfile(payload);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2200);
+    } catch (err) {
+      setError("Failed to save changes");
+    }
   };
 
   const tabs = ["personal", "diagnosis", "priorities", "account"];
@@ -169,7 +235,26 @@ export default function Profile() {
           </p>
         </div>
 
+        {error && (
+          <div
+            style={{
+              background: "#FDF2F2",
+              border: "1px solid #F8D7DA",
+              borderRadius: 8,
+              padding: "10px 14px",
+              marginBottom: 16,
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <span>⚠️</span>
+            <p style={{ fontSize: 13, color: "#9B1C1C", fontWeight: 500 }}>{error}</p>
+          </div>
+        )}
+
         {saved && (
+
           <div
             style={{
               background: C.sageLight,
@@ -264,6 +349,8 @@ export default function Profile() {
                   {[
                     { label: "Full name", k: "name", placeholder: "Jane Doe" },
                     { label: "Email address", k: "email", placeholder: "you@example.com" },
+                    { label: "Date of birth", k: "dob", placeholder: "YYYY-MM-DD", type: "date" },
+                    { label: "Biological sex", k: "sex", placeholder: "Female" },
                   ].map((f) => (
                     <div key={f.k} style={{ marginBottom: 14 }}>
                       <label
@@ -278,9 +365,11 @@ export default function Profile() {
                         {f.label}
                       </label>
                       <input
+                        type={f.type || "text"}
                         value={form[f.k]}
                         onChange={(e) => set(f.k, e.target.value)}
                         placeholder={f.placeholder}
+
                         style={{
                           width: "100%",
                           padding: "9px 12px",
@@ -383,10 +472,10 @@ export default function Profile() {
                   }}
                 >
                   <p style={{ fontSize: 14, fontWeight: 500, color: C.sage }}>
-                    Gaucher disease type 1
+                    {profileData?.diagnosis?.conditionName || "Gaucher disease type 1"}
                   </p>
                   <p style={{ fontSize: 11, color: C.sageMid, marginTop: 2 }}>
-                    ORPHA:2570 · Rare inborn error of metabolism
+                    ORPHA:{profileData?.diagnosis?.orphacode || "2570"} · Rare inborn error of metabolism
                   </p>
                 </div>
                 <Btn variant="outline" size="sm" style={{ marginBottom: 22 }}>
@@ -416,7 +505,7 @@ export default function Profile() {
               <>
                 <SectionLabel>Matching weights</SectionLabel>
                 {[
-                  { key: "alignment", label: "Symptom alignment", icon: "🎯" },
+                  { key: "symptomMatch", label: "Symptom alignment", icon: "🎯" },
                   { key: "status", label: "Recruitment status", icon: "✅" },
                   { key: "distance", label: "Distance to site", icon: "📍" },
                   { key: "phase", label: "Trial phase", icon: "🔬" },

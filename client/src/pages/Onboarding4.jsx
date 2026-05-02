@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadOnboarding, clearOnboarding } from "../utils/onboardingStorage";
+import { upsertProfile } from "../api/profileApi";
 
 const C = {
   soil: "#3B2E1E",
@@ -223,15 +225,40 @@ const Btn = ({
 
 export default function Onboarding4() {
   const navigate = useNavigate();
+  const stored = loadOnboarding();
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = () => {
+  const profile = stored.personal;
+  const condition = stored.diagnosis.condition;
+  const priorities = stored.priorities;
+
+  const handleSubmit = async () => {
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    setError("");
+
+    try {
+      await upsertProfile({
+        personal: stored.personal,
+        diagnosis: {
+          ...stored.diagnosis.condition,
+          notes: stored.diagnosis.notes,
+        },
+        preferences: {
+          phase: stored.priorities.phase,
+          distance: stored.priorities.distance,
+        },
+        weights: stored.priorities.weights,
+      });
+
+      clearOnboarding();
       setDone(true);
-    }, 1800);
+    } catch (err) {
+      setError(err?.response?.data?.error || err?.message || "Unable to save your profile. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleEdit = (step) => {
@@ -400,25 +427,25 @@ export default function Onboarding4() {
           </div>
           <ReviewRow
             label="Date of birth"
-            value="12 March 1990 (age 36)"
+            value={profile.dob || "Not provided"}
             onEdit={() => handleEdit("personal")}
           />
           <Divider margin="0" />
           <ReviewRow
             label="Sex at birth"
-            value="Female"
+            value={profile.sex || "Not provided"}
             onEdit={() => handleEdit("personal")}
           />
           <Divider margin="0" />
           <ReviewRow
             label="Location"
-            value="Dublin, Ireland"
+            value={`${profile.city || "Unknown"}, ${profile.country || "Unknown"}`}
             onEdit={() => handleEdit("personal")}
           />
           <Divider margin="0" />
           <ReviewRow
             label="Height / Weight"
-            value="168 cm · 62 kg"
+            value={`${profile.height || "-"} ${profile.units === "imperial" ? "in" : "cm"} · ${profile.weight || "-"} ${profile.units === "imperial" ? "lb" : "kg"}`}
             onEdit={() => handleEdit("personal")}
           />
         </Card>
@@ -458,16 +485,17 @@ export default function Onboarding4() {
             }}
           >
             <p style={{ fontSize: 13, fontWeight: 500, color: C.sage }}>
-              Gaucher disease type 1
+              {condition?.name || "No diagnosis selected"}
             </p>
             <p style={{ fontSize: 11, color: C.sageMid, marginTop: 2 }}>
-              ORPHA:2570 · Rare inborn error of metabolism
+              {condition?.code || ""}{condition?.group ? ` · ${condition.group}` : ""}
             </p>
           </div>
-          <p style={{ fontSize: 12, color: C.slate, fontStyle: "italic" }}>
-            "Confirmed by genetic testing in 2021. Currently on enzyme replacement
-            therapy."
-          </p>
+          {stored.diagnosis.notes && (
+            <p style={{ fontSize: 12, color: C.slate, fontStyle: "italic" }}>
+              {stored.diagnosis.notes}
+            </p>
+          )}
         </Card>
 
         {/* Priorities */}
@@ -496,10 +524,10 @@ export default function Onboarding4() {
             </button>
           </div>
           {[
-            { label: "Symptom alignment", val: 90, color: C.sage },
-            { label: "Recruitment status", val: 80, color: C.sage },
-            { label: "Distance to site", val: 70, color: C.clay },
-            { label: "Trial phase", val: 60, color: C.clay },
+            { label: "Symptom alignment", val: priorities.weights.alignment, color: C.sage },
+            { label: "Recruitment status", val: priorities.weights.status, color: C.sage },
+            { label: "Distance to site", val: priorities.weights.distance, color: C.clay },
+            { label: "Trial phase", val: priorities.weights.phase, color: C.clay },
           ].map((w, i, arr) => (
             <div key={w.label}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
@@ -542,7 +570,7 @@ export default function Onboarding4() {
                 border: `0.5px solid ${C.linen}`,
               }}
             >
-              Phase III / IV
+              {priorities.phase}
             </span>
             <span
               style={{ fontSize: 12, color: C.slate, marginLeft: 8 }}
@@ -561,12 +589,17 @@ export default function Onboarding4() {
                 border: `0.5px solid ${C.linen}`,
               }}
             >
-              100 km
+              {priorities.distance} km
             </span>
           </div>
         </Card>
 
         {/* Consent */}
+        {error && (
+          <div style={{ background: "#FDE8E6", border: "1px solid #F5C0B7", borderRadius: 8, padding: "10px 14px", marginBottom: 18 }}>
+            <p style={{ fontSize: 13, color: C.terra }}>{error}</p>
+          </div>
+        )}
         <Card
           style={{
             marginBottom: 24,
