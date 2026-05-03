@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getProfile, upsertProfile, updateProfileWeights } from "../api/profileApi";
+import { getProfile, upsertProfile, updateProfileWeights, deleteAccount } from "../api/profileApi";
+import { useAuth } from "../context/AuthContext";
+import { useToast } from "../components/Toast";
+import Navbar from "../components/Navbar";
 
 const C = {
   soil: "#3B2E1E",
@@ -24,36 +27,6 @@ const FONTS = `
   input, button { font-family: 'DM Sans', sans-serif; }
 `;
 
-const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
-
-const Navbar = ({ active, onNav }) => (
-  <nav style={{ background: C.soil, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", position: "sticky", top: 0, zIndex: 100 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-      <span style={{ fontFamily: "'Lora', serif", fontSize: 19, color: "#fff" }}>
-        Hope<span style={{ color: C.sageMid }}>Finder</span>
-      </span>
-      <div style={{ display: "flex", gap: 24 }}>
-        {NAV_LINKS.map((l) => (
-          <span
-            key={l}
-            onClick={() => onNav && onNav(l)}
-            style={{
-              fontSize: 13,
-              color: l === active ? "#fff" : "rgba(255,255,255,0.5)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-    </div>
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.clay, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 500 }}>
-      JD
-    </div>
-  </nav>
-);
 
 const Card = ({ children, style, pad = "22px 24px" }) => (
   <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: pad, boxShadow: "0 1px 3px rgba(59,46,30,0.06)", ...style }}>
@@ -106,9 +79,13 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { logout } = useAuth();
+  const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileData, setProfileData] = useState(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -190,12 +167,30 @@ export default function Profile() {
           symptomMatch: weights.symptomMatch / 100,
         }
       };
-      
+
       await upsertProfile(payload);
       setSaved(true);
+      addToast("Profile saved successfully", "success");
       setTimeout(() => setSaved(false), 2200);
     } catch (err) {
       setError("Failed to save changes");
+      addToast("Failed to save changes", "error");
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      setDeleting(true);
+      await deleteAccount();
+      addToast("Account deleted successfully", "success");
+      logout();
+      navigate("/");
+    } catch (err) {
+      setError("Failed to delete account. Please try again.");
+      setShowDeleteConfirm(false);
+      addToast("Failed to delete account", "error");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -207,17 +202,12 @@ export default function Profile() {
     account: "Account & security",
   };
 
-  const handleNav = (link) => {
-    const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
-    if (routes[link]) navigate(routes[link]);
-  };
-
   return (
     <>
       <style>{FONTS}</style>
-      <Navbar active="Profile" onNav={handleNav} />
+      <Navbar active="Profile" />
 
-      <div style={{ maxWidth: 780, margin: "0 auto", padding: "36px 24px 72px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
         <div style={{ marginBottom: 28 }}>
           <span
             style={{
@@ -234,6 +224,39 @@ export default function Profile() {
             Manage your personal details, diagnosis, and matching preferences
           </p>
         </div>
+
+        {showDeleteConfirm && (
+          <div
+            style={{
+              background: "#FDF2F2",
+              border: "1px solid #F8D7DA",
+              borderRadius: 12,
+              padding: "20px 24px",
+              marginBottom: 20,
+            }}
+          >
+            <p style={{ fontSize: 14, fontWeight: 600, color: "#B5563A", marginBottom: 8 }}>
+              Are you sure you want to delete your account?
+            </p>
+            <p style={{ fontSize: 13, color: C.bark, marginBottom: 16 }}>
+              This action cannot be undone. All your data will be permanently removed.
+            </p>
+            <div style={{ display: "flex", gap: 10 }}>
+              <Btn variant="ghost" size="sm" onClick={() => setShowDeleteConfirm(false)}>
+                Cancel
+              </Btn>
+              <Btn
+                variant="primary"
+                size="sm"
+                style={{ background: "#B5563A", borderColor: "#B5563A" }}
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting..." : "Yes, delete my account"}
+              </Btn>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div
@@ -638,7 +661,12 @@ export default function Profile() {
                 <SectionLabel style={{ color: "#B5563A" }}>
                   Danger zone
                 </SectionLabel>
-                <Btn variant="ghost" size="sm" style={{ color: "#B5563A" }}>
+                <Btn
+                  variant="ghost"
+                  size="sm"
+                  style={{ color: "#B5563A" }}
+                  onClick={() => setShowDeleteConfirm(true)}
+                >
                   Delete account
                 </Btn>
               </>

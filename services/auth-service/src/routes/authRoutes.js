@@ -14,5 +14,6 @@ router.post('/login',    authLimiter, ctrl.login);
 router.post('/refresh',              ctrl.refresh);
 router.post('/logout',  verifyJWT,   ctrl.logout);
 router.get('/me',       verifyJWT,   ctrl.me);
+router.delete('/account', verifyJWT, ctrl.deleteAccount);
 
 module.exports = router;

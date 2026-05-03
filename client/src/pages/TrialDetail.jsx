@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getTrial } from "../api/trialApi";
+import { addToWatchlist } from "../api/watchlistApi";
+import { useToast } from "../components/Toast";
 
 const C = {
   soil: "#3B2E1E",
@@ -150,6 +152,7 @@ const trialData = {
 
 export default function TrialDetail() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const { id } = useParams();
   const [watchlisted, setWatchlisted] = useState(false);
   const [trial, setTrial] = useState(null);
@@ -225,15 +228,15 @@ export default function TrialDetail() {
     <>
       <style>{FONTS}</style>
       {loading ? (
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px", color: C.slate, fontSize: 14 }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px", color: C.slate, fontSize: 14 }}>
           Loading trial details…
         </div>
       ) : error ? (
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px", background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 10, color: C.terra, fontSize: 14 }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px", background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 10, color: C.terra, fontSize: 14 }}>
           {error}
         </div>
       ) : (
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
         {/* Back + watchlist */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <button
@@ -252,7 +255,18 @@ export default function TrialDetail() {
             <Btn
               variant={watchlisted ? "sage" : "outline"}
               size="sm"
-              onClick={() => setWatchlisted((w) => !w)}
+              onClick={async () => {
+                if (!watchlisted) {
+                  try {
+                    await addToWatchlist(id);
+                    setWatchlisted(true);
+                    addToast("Trial added to watchlist", "success");
+                  } catch (err) {
+                    setError("Failed to add to watchlist. Please try again.");
+                    addToast("Failed to add to watchlist", "error");
+                  }
+                }
+              }}
             >
               {watchlisted ? "⭐ Watchlisted" : "⭐ Add to watchlist"}
             </Btn>

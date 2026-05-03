@@ -1,35 +1,5 @@
 services:
-  auth-service:
-    image: ${CI_REGISTRY_IMAGE}/auth-service:${CI_COMMIT_REF_SLUG}
-
-  profile-service:
-    image: ${CI_REGISTRY_IMAGE}/profile-service:${CI_COMMIT_REF_SLUG}
-
-  trial-service:
-    image: ${CI_REGISTRY_IMAGE}/trial-service:${CI_COMMIT_REF_SLUG}
-
-  notification-service:
-    image: ${CI_REGISTRY_IMAGE}/notification-service:${CI_COMMIT_REF_SLUG}
-
-  definition-service:
-    image: ${CI_REGISTRY_IMAGE}/definition-service:${CI_COMMIT_REF_SLUG}
-
-  watchlist-service:
-    image: ${CI_REGISTRY_IMAGE}/watchlist-service:${CI_COMMIT_REF_SLUG}
-
-  export-service:
-    image: ${CI_REGISTRY_IMAGE}/export-service:${CI_COMMIT_REF_SLUG}
-
-  scan-service:
-    image: ${CI_REGISTRY_IMAGE}/scan-service:${CI_COMMIT_REF_SLUG}
-
-  admin-service:
-    image: ${CI_REGISTRY_IMAGE}/admin-service:${CI_COMMIT_REF_SLUG}
-
-  client:
-    image: ${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}
-
-  nginx:
-    image: nginx:alpine
+  hopefinder:
+    image: ${CI_REGISTRY_IMAGE}/hopefinder:${CI_COMMIT_REF_SLUG}
     ports:
       - "127.0.0.1:${CI_API_PORT}:80"

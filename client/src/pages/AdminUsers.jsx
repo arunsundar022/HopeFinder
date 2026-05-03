@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
 import { fetchUsers, updateUserStatus } from "../api/adminApi";
 
 const C = {
@@ -27,8 +28,6 @@ const FONTS = `
   body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
   input, button { font-family: 'DM Sans', sans-serif; }
 `;
-
-const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
 
 const USERS = [
   { id: 1, name: "Jane Doe", email: "jane.doe@example.com", role: "Patient", status: "Active", lastLogin: "2026-04-28 14:32", trials: 12 },
@@ -92,35 +91,6 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
   );
 };
 
-const Navbar = ({ active, onNav }) => (
-  <nav style={{ background: C.soil, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", position: "sticky", top: 0, zIndex: 100 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-      <span style={{ fontFamily: "'Lora', serif", fontSize: 19, color: "#fff" }}>
-        Hope<span style={{ color: C.sageMid }}>Finder</span>
-      </span>
-      <div style={{ display: "flex", gap: 24 }}>
-        {NAV_LINKS.map((l) => (
-          <span
-            key={l}
-            onClick={() => onNav && onNav(l)}
-            style={{
-              fontSize: 13,
-              color: l === active ? "#fff" : "rgba(255,255,255,0.5)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-    </div>
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.clay, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 500 }}>
-      AD
-    </div>
-  </nav>
-);
-
 const Card = ({ children, style, pad = "22px 24px" }) => (
   <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: pad, boxShadow: "0 1px 3px rgba(59,46,30,0.06)", ...style }}>
     {children}
@@ -161,15 +131,10 @@ export default function AdminUsers() {
     return matchesSearch && matchesRole && matchesStatus;
   });
 
-  const handleNav = (link) => {
-    const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
-    if (routes[link]) navigate(routes[link]);
-  };
-
   return (
     <>
       <style>{FONTS}</style>
-      <Navbar active="Dashboard" onNav={handleNav} />
+      <Navbar active="Dashboard" />
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
         {/* Header */}

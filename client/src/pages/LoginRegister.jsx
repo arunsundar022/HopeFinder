@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const C = {
@@ -48,8 +48,12 @@ const Field = ({ label, type = "text", placeholder, value, onChange, hint }) => 
 
 export default function LoginRegister() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, register, loading, error: authError } = useAuth();
-  const [tab, setTab]         = useState("login");
+  const [tab, setTab] = useState(() => {
+    const urlTab = searchParams.get("tab");
+    return urlTab === "register" ? "register" : "login";
+  });
   const [email, setEmail]     = useState("");
   const [password, setPass]   = useState("");
   const [name, setName]       = useState("");

@@ -168,7 +168,7 @@ export default function LandingPage() {
           <Btn
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/auth?tab=login")}
           >
             Log in
           </Btn>
@@ -176,7 +176,7 @@ export default function LandingPage() {
           <Btn
             variant="primary"
             size="sm"
-            onClick={() => navigate("/auth")}
+            onClick={() => navigate("/auth?tab=register")}
           >
             Register
           </Btn>
@@ -192,7 +192,7 @@ export default function LandingPage() {
           borderBottom: `1px solid ${C.linen}`,
         }}
       >
-        <div style={{ maxWidth: 620, margin: "0 auto" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <h1
             style={{
               fontFamily: "'Lora', serif",
@@ -232,7 +232,7 @@ export default function LandingPage() {
             <Btn
               variant="primary"
               size="lg"
-              onClick={() => navigate("/auth")}
+              onClick={() => navigate("/auth?tab=register")}
             >
               Get started free
             </Btn>
@@ -252,7 +252,7 @@ export default function LandingPage() {
           borderBottom: `1px solid ${C.linen}`,
         }}
       >
-        <div style={{ maxWidth: 860, margin: "0 auto" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <p
             style={{
               fontSize: 10,

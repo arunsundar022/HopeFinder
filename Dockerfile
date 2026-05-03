@@ -19,8 +19,8 @@ RUN npm run build
 # Copy client build to nginx
 RUN cp -r dist/* /var/www/html/
 
-# Copy nginx config
-COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+# Copy nginx config (production uses localhost upstreams)
+COPY docker/nginx/nginx-production.conf /etc/nginx/nginx.conf
 
 # Copy all services
 WORKDIR /app

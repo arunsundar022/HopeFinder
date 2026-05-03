@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { exportWatchlist, getWatchlist, removeWatchlistTrial } from "../api/watchlistApi";
+import Navbar from "../components/Navbar";
+import { SkeletonCard, SkeletonRow } from "../components/Skeleton";
+import { useToast } from "../components/Toast";
 
 const C = {
   soil: "#3B2E1E",
@@ -26,14 +29,6 @@ const FONTS = `
   body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
   button { font-family: 'DM Sans', sans-serif; }
 `;
-
-const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
-
-const WATCHLIST_TRIALS = [
-  { id: "NCT04821935", name: "Compound X — Rare Metabolic Disorders", match: 94, phase: "Phase III", status: "Recruiting", loc: "Dublin, IE", saved: "3 days ago", alert: "Deadline extended to 30 Jun 2026" },
-  { id: "NCT03956290", name: "Gene Therapy in Lysosomal Storage Disease", match: 88, phase: "Phase II", status: "Recruiting", loc: "London, UK", saved: "1 week ago", alert: null },
-  { id: "NCT05123400", name: "Enzyme Replacement for Gaucher Disease", match: 81, phase: "Phase III", status: "Active", loc: "Paris, FR", saved: "2 weeks ago", alert: "Now enrolling at 2 new sites" },
-];
 
 const MatchRing = ({ val }) => {
   const color = val >= 80 ? C.sage : val >= 60 ? C.clay : C.slate;
@@ -115,37 +110,9 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
   );
 };
 
-const Navbar = ({ active, onNav }) => (
-  <nav style={{ background: C.soil, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", position: "sticky", top: 0, zIndex: 100 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-      <span style={{ fontFamily: "'Lora', serif", fontSize: 19, color: "#fff" }}>
-        Hope<span style={{ color: C.sageMid }}>Finder</span>
-      </span>
-      <div style={{ display: "flex", gap: 24 }}>
-        {NAV_LINKS.map((l) => (
-          <span
-            key={l}
-            onClick={() => onNav && onNav(l)}
-            style={{
-              fontSize: 13,
-              color: l === active ? "#fff" : "rgba(255,255,255,0.5)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-    </div>
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.clay, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 500 }}>
-      JD
-    </div>
-  </nav>
-);
-
 export default function Watchlist() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -153,11 +120,11 @@ export default function Watchlist() {
   useEffect(() => {
     getWatchlist()
       .then((data) => {
-        setItems(Array.isArray(data) ? data : WATCHLIST_TRIALS);
+        setItems(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        setError("Could not load your watchlist. Showing saved session data.");
-        setItems(WATCHLIST_TRIALS);
+        setError("Could not load your watchlist. Please try again later.");
+        setItems([]);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -166,8 +133,10 @@ export default function Watchlist() {
     try {
       await removeWatchlistTrial(id);
       setItems((i) => i.filter((t) => t.id !== id));
+      addToast("Trial removed from watchlist", "success");
     } catch {
       setItems((i) => i.filter((t) => t.id !== id));
+      addToast("Trial removed from watchlist", "success");
     }
   };
 
@@ -180,22 +149,19 @@ export default function Watchlist() {
       a.download = `hopefinder-watchlist-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
+      addToast("Watchlist exported successfully", "success");
     } catch {
       setError("Export failed. Try again later.");
+      addToast("Export failed. Try again later.", "error");
     }
-  };
-
-  const handleNav = (link) => {
-    const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
-    if (routes[link]) navigate(routes[link]);
   };
 
   return (
     <>
       <style>{FONTS}</style>
-      <Navbar active="Watchlist" onNav={handleNav} />
+      <Navbar active="Watchlist" />
 
-      <div style={{ maxWidth: 780, margin: "0 auto", padding: "36px 24px 72px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
           <div>
             <span style={{ fontFamily: "'Lora', serif", fontSize: 24, color: C.soil, display: "block", marginBottom: 4 }}>
@@ -211,9 +177,11 @@ export default function Watchlist() {
         </div>
 
         {loading ? (
-          <Card style={{ padding: "48px 24px", textAlign: "center" }}>
-            <p style={{ fontSize: 13, color: C.slate }}>Loading watchlist…</p>
-          </Card>
+          <>
+            <SkeletonCard height={80} style={{ marginBottom: 12 }} />
+            <SkeletonCard height={80} style={{ marginBottom: 12 }} />
+            <SkeletonCard height={80} style={{ marginBottom: 12 }} />
+          </>
         ) : (
           <>
             {error && (

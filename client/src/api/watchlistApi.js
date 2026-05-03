@@ -5,6 +5,11 @@ export async function getWatchlist() {
   return data;
 }
 
+export async function addToWatchlist(trialId) {
+  const { data } = await api.post("/watchlist", { trialId });
+  return data;
+}
+
 export async function removeWatchlistTrial(id) {
   const { data } = await api.delete(`/watchlist/${id}`);
   return data;

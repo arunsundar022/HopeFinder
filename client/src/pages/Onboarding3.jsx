@@ -229,7 +229,7 @@ export default function Onboarding3() {
         <span style={{ fontSize: 12, color: C.slate }}>Step 3 of 4</span>
       </header>
 
-      <div style={{ maxWidth: 580, margin: "0 auto", padding: "44px 24px 80px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "44px 24px 80px" }}>
         {/* Stepper */}
         <div
           style={{
