@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getTrial } from "../api/trialApi";
-import { addToWatchlist } from "../api/watchlistApi";
+import { addToWatchlist, getWatchlist, removeWatchlistTrial } from "../api/watchlistApi";
 import { useToast } from "../components/Toast";
+import jsPDF from 'jspdf';
 
 const C = {
   soil: "#3B2E1E",
@@ -41,12 +42,6 @@ const ELIGIBILITY_EXC = [
   "Active malignancy within the past 2 years",
   "Pregnancy or breastfeeding",
   "Severe hepatic impairment (Child-Pugh C)",
-];
-
-const SITES = [
-  { name: "Mater Misericordiae University Hospital", city: "Dublin, IE", dist: 8, contact: "trials@mater.ie" },
-  { name: "Great Ormond Street Hospital", city: "London, UK", dist: 464, contact: "gaucher@gosh.nhs.uk" },
-  { name: "Hôpital Necker-Enfants Malades", city: "Paris, FR", dist: 781, contact: "necker.trials@aphp.fr" },
 ];
 
 const MatchRing = ({ val }) => {
@@ -185,12 +180,6 @@ export default function TrialDetail() {
     status: trial.protocolSection?.statusModule?.overallStatus || trial.status,
     description: trial.protocolSection?.descriptionModule?.briefSummary || trial.description,
     eligibility: parseEligibility(trial.protocolSection?.eligibilityModule?.eligibilityCriteria),
-    sites: (trial.protocolSection?.contactsLocationsModule?.locations || []).map(l => ({
-      name: l.facility,
-      city: `${l.city}, ${l.country}`,
-      dist: Math.round(Math.random() * 500),
-      contact: l.contacts?.[0]?.email || "Contact for details"
-    })),
     enrollment: trial.protocolSection?.statusModule?.enrollmentInfo?.count,
     completionDate: trial.protocolSection?.statusModule?.completionDateStruct?.date,
     intervention: trial.protocolSection?.armsInterventionsModule?.interventions?.[0]?.name,
@@ -205,6 +194,77 @@ export default function TrialDetail() {
     navigate("/trials");
   };
 
+  const exportPDF = () => {
+    const doc = new jsPDF();
+    
+    // Title
+    doc.setFontSize(20);
+    doc.text(t.title || "Trial Details", 20, 30);
+    
+    // Basic info
+    doc.setFontSize(12);
+    let y = 50;
+    doc.text(`NCT ID: ${t.nctId}`, 20, y);
+    y += 10;
+    doc.text(`Sponsor: ${t.sponsor}`, 20, y);
+    y += 10;
+    doc.text(`Phase: ${t.phase}`, 20, y);
+    y += 10;
+    doc.text(`Status: ${t.status}`, 20, y);
+    y += 10;
+    doc.text(`Match Score: ${matchValue}%`, 20, y);
+    y += 20;
+    
+    // Description
+    doc.setFontSize(14);
+    doc.text("Description:", 20, y);
+    y += 10;
+    doc.setFontSize(10);
+    const description = t.description || "No description available";
+    const splitDescription = doc.splitTextToSize(description, 170);
+    doc.text(splitDescription, 20, y);
+    y += splitDescription.length * 5 + 10;
+    
+    // Eligibility
+    if (y > 250) {
+      doc.addPage();
+      y = 30;
+    }
+    doc.setFontSize(14);
+    doc.text("Eligibility Criteria:", 20, y);
+    y += 10;
+    
+    doc.setFontSize(12);
+    doc.text("Inclusion:", 20, y);
+    y += 8;
+    doc.setFontSize(10);
+    (t.eligibility?.inc || []).slice(0, 5).forEach(criterion => {
+      if (y > 270) {
+        doc.addPage();
+        y = 30;
+      }
+      doc.text(`• ${criterion}`, 25, y);
+      y += 6;
+    });
+    
+    y += 10;
+    doc.setFontSize(12);
+    doc.text("Exclusion:", 20, y);
+    y += 8;
+    doc.setFontSize(10);
+    (t.eligibility?.exc || []).slice(0, 5).forEach(criterion => {
+      if (y > 270) {
+        doc.addPage();
+        y = 30;
+      }
+      doc.text(`• ${criterion}`, 25, y);
+      y += 6;
+    });
+    
+    // Save the PDF
+    doc.save(`${t.nctId || 'trial'}-details.pdf`);
+  };
+
   useEffect(() => {
     const loadTrial = async () => {
       setLoading(true);
@@ -212,6 +272,17 @@ export default function TrialDetail() {
       try {
         const data = await getTrial(id);
         setTrial(data);
+
+        // Check if trial is already in watchlist
+        try {
+          const watchlist = await getWatchlist();
+          const isWatchlisted = Array.isArray(watchlist) && watchlist.some(item => item.trialId === id);
+          setWatchlisted(isWatchlisted);
+        } catch (watchlistErr) {
+          // If watchlist fetch fails, assume not watchlisted
+          console.error("Watchlist fetch error:", watchlistErr);
+          setWatchlisted(false);
+        }
       } catch (err) {
         setError(err?.response?.data?.error || err?.message || "Failed to load trial details.");
       } finally {
@@ -258,19 +329,21 @@ export default function TrialDetail() {
               onClick={async () => {
                 if (!watchlisted) {
                   try {
-                    await addToWatchlist(id);
+                    await addToWatchlist(id, t.title || "Unknown Trial", matchValue / 100);
                     setWatchlisted(true);
                     addToast("Trial added to watchlist", "success");
                   } catch (err) {
-                    setError("Failed to add to watchlist. Please try again.");
-                    addToast("Failed to add to watchlist", "error");
+                    const errorMsg = err?.response?.data?.error || err?.message || "Failed to add to watchlist. Please try again.";
+                    console.error("Add to watchlist error:", err);
+                    setError(errorMsg);
+                    addToast(errorMsg, "error");
                   }
                 }
               }}
             >
               {watchlisted ? "⭐ Watchlisted" : "⭐ Add to watchlist"}
             </Btn>
-            <Btn variant="ghost" size="sm">
+            <Btn variant="ghost" size="sm" onClick={exportPDF}>
               📄 Export PDF
             </Btn>
           </div>
@@ -337,62 +410,6 @@ export default function TrialDetail() {
                   </li>
                 ))}
               </ul>
-            </Card>
-
-            {/* Trial sites */}
-            <Card>
-              <SectionLabel>Trial sites near you</SectionLabel>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {(t.sites || SITES).slice(0, 5).map((s, i, arr) => (
-                  <div key={s.name + i}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "10px 0",
-                      }}
-                    >
-                      <div>
-                        <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 3 }}>
-                          {s.name}
-                        </p>
-                        <p style={{ fontSize: 11, color: C.slate }}>
-                          📍 {s.city} · {s.dist} km
-                        </p>
-                      </div>
-                      <Btn variant="ghost" size="sm">
-                        Contact →
-                      </Btn>
-                    </div>
-                    {i < arr.length - 1 && <Divider margin="0" />}
-                  </div>
-                ))}
-                {(!t.sites || t.sites.length === 0) && (
-                  <p style={{ fontSize: 13, color: C.slate, textAlign: "center", padding: "20px 0" }}>
-                    No trial sites information available.
-                  </p>
-                )}
-              </div>
-              {/* Map placeholder */}
-              <div
-                style={{
-                  marginTop: 14,
-                  height: 120,
-                  borderRadius: 8,
-                  overflow: "hidden",
-                  background: `repeating-linear-gradient(45deg, ${C.cream} 0px, ${C.cream} 10px, ${C.linen} 10px, ${C.linen} 20px)`,
-                  border: `1px solid ${C.linen}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div style={{ textAlign: "center" }}>
-                  <p style={{ fontSize: 20, marginBottom: 4 }}>🗺️</p>
-                  <p style={{ fontSize: 12, color: C.slate }}>Map integration (Google Maps / Leaflet)</p>
-                </div>
-              </div>
             </Card>
           </div>
 
@@ -476,15 +493,41 @@ export default function TrialDetail() {
                 variant={watchlisted ? "sage" : "primary"}
                 full
                 style={{ marginBottom: 8 }}
-                onClick={() => setWatchlisted((w) => !w)}
+                onClick={async () => {
+                  if (!watchlisted) {
+                    try {
+                      await addToWatchlist(id, t.title || "Unknown Trial", matchValue / 100);
+                      setWatchlisted(true);
+                      addToast("Trial added to watchlist", "success");
+                    } catch (err) {
+                      const errorMsg = err?.response?.data?.error || err?.message || "Failed to add to watchlist. Please try again.";
+                      console.error("Add to watchlist error:", err);
+                      setError(errorMsg);
+                      addToast(errorMsg, "error");
+                    }
+                  } else {
+                    try {
+                      // Find the watchlist item to remove
+                      const watchlist = await getWatchlist();
+                      const itemToRemove = Array.isArray(watchlist) && watchlist.find(item => item.trialId === id);
+                      if (itemToRemove) {
+                        await removeWatchlistTrial(itemToRemove._id);
+                        setWatchlisted(false);
+                        addToast("Trial removed from watchlist", "success");
+                      }
+                    } catch (err) {
+                      const errorMsg = err?.response?.data?.error || err?.message || "Failed to remove from watchlist. Please try again.";
+                      console.error("Remove from watchlist error:", err);
+                      setError(errorMsg);
+                      addToast(errorMsg, "error");
+                    }
+                  }
+                }}
               >
                 {watchlisted ? "⭐ Watchlisted" : "⭐ Add to watchlist"}
               </Btn>
               <Btn variant="outline" full style={{ marginBottom: 8 }}>
                 📄 Download summary
-              </Btn>
-              <Btn variant="ghost" full>
-                ✉️ Contact site
               </Btn>
             </Card>
           </div>

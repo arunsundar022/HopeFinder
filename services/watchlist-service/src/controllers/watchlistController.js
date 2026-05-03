@@ -12,22 +12,22 @@ exports.getAll = async (req, res) => {
   }
 };
 
-// UC09 â€” Subscribe to a condition
+// UC09 â€” Subscribe to a trial
 exports.subscribe = async (req, res) => {
   try {
-    const { conditionCode, conditionName, alertThreshold } = req.body;
+    const { trialId, trialName, matchScore } = req.body;
     const sub = await Subscription.create({
       userId: req.user.id,
-      conditionCode,
-      conditionName,
-      alertThreshold: alertThreshold ?? 0.75,
+      trialId,
+      trialName,
+      matchScore: matchScore ?? 0,
     });
     res.status(201).json(sub);
   } catch (err) {
     if (err.code === 11000)
-      return res.status(409).json({ error: 'Already subscribed to this condition' });
+      return res.status(409).json({ error: 'Already added this trial to watchlist' });
     logger.error('subscribe error', { err: err.message });
-    res.status(500).json({ error: 'Failed to subscribe' });
+    res.status(500).json({ error: 'Failed to add to watchlist' });
   }
 };
 
@@ -60,7 +60,7 @@ exports.getActiveInternal = async (req, res) => {
 exports.exportCsv = async (req, res) => {
   try {
     const subs = await Subscription.find({ userId: req.user.id }).sort({ createdAt: -1 });
-    const header = ['ID', 'Condition Code', 'Condition Name', 'Alert Threshold', 'Active', 'Last Scanned At', 'Created At'];
+    const header = ['Trial ID', 'Trial Name', 'Match Score', 'Created At'];
     const escapeCsv = (value) => {
       if (value == null) return '';
       const str = String(value);
@@ -71,12 +71,9 @@ exports.exportCsv = async (req, res) => {
     };
 
     const csvRows = subs.map((sub) => [
-      escapeCsv(sub._id),
-      escapeCsv(sub.conditionCode),
-      escapeCsv(sub.conditionName),
-      escapeCsv(sub.alertThreshold),
-      escapeCsv(sub.active),
-      escapeCsv(sub.lastScannedAt ? sub.lastScannedAt.toISOString() : ''),
+      escapeCsv(sub.trialId),
+      escapeCsv(sub.trialName),
+      escapeCsv(sub.matchScore),
       escapeCsv(sub.createdAt ? sub.createdAt.toISOString() : ''),
     ].join(','));
 

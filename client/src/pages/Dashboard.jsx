@@ -58,7 +58,6 @@ const ALERTS = [
 const QUICK_ACTIONS = [
   { label: "Update my diagnosis", icon: "🔬", path: "/profile" },
   { label: "Adjust priorities", icon: "⚖️", path: "/profile" },
-  { label: "Export trial list (PDF)", icon: "📄", path: null },
   { label: "View my watchlist", icon: "⭐", path: "/watchlist" },
 ];
 

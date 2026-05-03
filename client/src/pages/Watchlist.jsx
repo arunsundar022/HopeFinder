@@ -117,25 +117,47 @@ export default function Watchlist() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const loadWatchlist = async () => {
+    try {
+      const data = await getWatchlist();
+      // Transform backend data to frontend format
+      const transformed = Array.isArray(data) ? data.map(item => ({
+        id: item.trialId,
+        name: item.trialName,
+        match: Math.round(item.matchScore * 100), // Convert to percentage
+        _id: item._id // Keep original _id for removal
+      })) : [];
+      setItems(transformed);
+      setError("");
+    } catch {
+      setError("Could not load your watchlist. Please try again later.");
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    getWatchlist()
-      .then((data) => {
-        setItems(Array.isArray(data) ? data : []);
-      })
-      .catch(() => {
-        setError("Could not load your watchlist. Please try again later.");
-        setItems([]);
-      })
-      .finally(() => setLoading(false));
+    loadWatchlist();
+
+    // Refresh watchlist when page becomes visible (user navigates back)
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        loadWatchlist();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, []);
 
-  const remove = async (id) => {
+  const remove = async (backendId) => {
     try {
-      await removeWatchlistTrial(id);
-      setItems((i) => i.filter((t) => t.id !== id));
+      await removeWatchlistTrial(backendId);
+      setItems((i) => i.filter((t) => t._id !== backendId));
       addToast("Trial removed from watchlist", "success");
     } catch {
-      setItems((i) => i.filter((t) => t.id !== id));
+      setItems((i) => i.filter((t) => t._id !== backendId));
       addToast("Trial removed from watchlist", "success");
     }
   };
@@ -278,7 +300,7 @@ export default function Watchlist() {
                         <Btn
                           variant="ghost"
                           size="sm"
-                          onClick={() => remove(t.id)}
+                          onClick={() => remove(t._id)}
                         >
                           Remove
                         </Btn>

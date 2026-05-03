@@ -5,8 +5,8 @@ export async function getWatchlist() {
   return data;
 }
 
-export async function addToWatchlist(trialId) {
-  const { data } = await api.post("/watchlist", { trialId });
+export async function addToWatchlist(trialId, trialName, matchScore) {
+  const { data } = await api.post("/watchlist", { trialId, trialName, matchScore });
   return data;
 }
 
