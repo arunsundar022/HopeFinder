@@ -67,6 +67,9 @@ services:
     environment: { PORT: 3008 }
     depends_on: { mongodb: { condition: service_healthy } }
     networks: [app-net]
+  client:
+    build: { context: ../client }
+    networks: [app-net]
   admin-service:
     build: { context: ../services/admin-service }
     env_file: [../.env]
@@ -77,7 +80,7 @@ services:
     image: nginx:alpine
     ports: ["80:80"]
     volumes: [./nginx/nginx.conf:/etc/nginx/nginx.conf:ro]
-    depends_on: [auth-service, profile-service, trial-service, notification-service, definition-service, watchlist-service, export-service, scan-service, admin-service]
+    depends_on: [client, auth-service, profile-service, trial-service, notification-service, definition-service, watchlist-service, export-service, scan-service, admin-service]
     networks: [app-net]
 volumes:
   mongo_data:
