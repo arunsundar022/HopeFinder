@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const express = require('express');
+const logger = require('./utils/logger');
 
 require('./jobs/dailyScan');
 
@@ -13,6 +14,4 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.listen(process.env.PORT || 3008, () => {
-  console.log('scan-service running on 3008');
-});
+app.listen(process.env.PORT || 3008, () => logger.info('scan-service running on port 3008'));

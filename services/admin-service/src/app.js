@@ -2,6 +2,7 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
+const logger = require('./utils/logger');
 
 const app = express();
 
@@ -20,12 +21,11 @@ async function start() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
-    app.listen(3009, () => {
-      console.log('admin-service running on 3009');
-    });
+    app.listen(3009, () => logger.info('admin-service running on port 3009'));
 
   } catch (error) {
-    console.log(error);
+    logger.error('Failed to start admin-service', { err: error.message });
+    process.exit(1);
   }
 }
 
