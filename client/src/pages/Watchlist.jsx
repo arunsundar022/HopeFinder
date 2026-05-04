@@ -48,7 +48,7 @@ const MatchRing = ({ val }) => {
         flexShrink: 0,
       }}
     >
-      <span style={{ fontSize: 16, fontWeight: 600, color, lineHeight: 1 }}>{val}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color, lineHeight: 1 }}>{val}%</span>
       <span style={{ fontSize: 8, color, opacity: 0.7, marginTop: 1 }}>match</span>
     </div>
   );
@@ -159,7 +159,7 @@ export default function Watchlist() {
   return (
     <>
       <style>{FONTS}</style>
-      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg, overflowX: "hidden" }}>
       <Navbar active="Watchlist" />
 
       <div style={{ width: "100%", padding: "36px 48px 72px" }}>

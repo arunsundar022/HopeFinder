@@ -231,7 +231,7 @@ export default function TrialDetail() {
   return (
     <>
       <style>{FONTS}</style>
-      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg, overflowX: "hidden" }}>
       <Navbar active="Trials" />
       {loading ? (
         <div style={{ width: "100%", padding: "36px 48px 72px", color: C.slate, fontSize: 14 }}>
@@ -327,7 +327,7 @@ export default function TrialDetail() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, minWidth: 0 }}>
           {/* Main */}
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {/* Title card */}

@@ -13,19 +13,17 @@ lint:
   image: node:20-alpine
   script:
     - |
+      npm config set fetch-timeout 120000
+      npm config set fetch-retry-mintimeout 20000
+      npm config set fetch-retry-maxtimeout 120000
+      npm config set fetch-retries 3
       SERVICES="admin-service auth-service definition-service export-service notification-service profile-service scan-service trial-service watchlist-service"
-      PIDS=""
       for S in $SERVICES; do
-        (
-          echo "Linting $S..."
-          cd services/$S
-          npm ci --quiet
-          npx eslint .
-        ) &
-        PIDS="$PIDS $!"
-      done
-      for PID in $PIDS; do
-        wait $PID || exit 1
+        echo "Linting $S..."
+        cd services/$S
+        npm ci --quiet --prefer-offline 2>/dev/null || npm ci --quiet
+        npx eslint .
+        cd ../..
       done
 
 # The TOPSIS tests are the only mandatory tests at this stage
