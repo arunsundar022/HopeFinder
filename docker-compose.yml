@@ -22,10 +22,8 @@ services:
 
   hopefinder:
     build: .
-    container_name: hopefinder
     env_file:
       - ./.env
-    ports: ["80:80"]
     depends_on:
       mongodb:
         condition: service_healthy

@@ -65,7 +65,9 @@ deploy:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
     - docker compose -f docker-compose.yml -f docker-compose.cicd.yml config > production.yml
-    - docker compose -f production.yml -p ${CI_PROJECT_PATH_SLUG} down
+    - docker compose -f production.yml -p ${CI_PROJECT_PATH_SLUG} down --remove-orphans --timeout 30 || true
+    - docker ps -q --filter "publish=${CI_API_PORT}" | xargs -r docker stop || true
+    - docker ps -aq --filter "name=${CI_PROJECT_PATH_SLUG}" | xargs -r docker rm -f || true
     - docker compose -f production.yml -p ${CI_PROJECT_PATH_SLUG} up --pull always --wait
   environment:
     name: prod
