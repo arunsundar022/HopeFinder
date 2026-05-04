@@ -16,7 +16,7 @@ app.use(cookieParser());
 app.get('/health', (_, res) => res.status(200).json({ status: 'ok', service: 'notification-service' }));
 app.use('/', require('./routes/NotificationRoutes'));
 
-app.use((err, req, res, _next) => {
+app.use((err, req, res, _next) => { // eslint-disable-line no-unused-vars
   logger.error('Unhandled error', { err: err.message });
   res.status(500).json({ error: 'Internal server error' });
 });

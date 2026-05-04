@@ -1,3 +1,7 @@
+const axios = require('axios');
+const cache = require('../cache/redisCache');
+const logger = require('../utils/logger');
+
 class OrphanetAdapter {
     async fetch({ orphacode }) {
         const cacheKey = `orphanet:${orphacode}`;

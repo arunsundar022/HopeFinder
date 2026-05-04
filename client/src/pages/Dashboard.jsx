@@ -206,10 +206,10 @@ export default function Dashboard() {
   return (
     <>
       <style>{FONTS}</style>
-      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg, overflowX: "hidden" }}>
         <Navbar active="Dashboard" />
 
-        <div style={{ width: "100%", padding: "36px 48px 72px" }}>
+        <div style={{ width: "100%", maxWidth: "100%", padding: "36px 48px 72px", boxSizing: "border-box" }}>
           {/* Page header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
             <div>
@@ -225,7 +225,7 @@ export default function Dashboard() {
           </div>
 
           {/* Stat cards */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, marginBottom: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, marginBottom: 20, minWidth: 0 }}>
             {liveStats.map((s) => (
               <StatCard key={s.label} {...s} />
             ))}
@@ -269,9 +269,9 @@ export default function Dashboard() {
           <div style={{ height: "0.5px", background: C.linen, margin: "20px 0" }} />
 
           {/* Main grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, minWidth: 0 }}>
             {/* Top matches */}
-            <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "22px 24px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
+            <div style={{ minWidth: 0, background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "22px 24px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 17, color: C.soil }}>Top matches for you</span>
                 <Btn variant="ghost" size="sm" onClick={() => navigate("/trials")}>
@@ -299,7 +299,7 @@ export default function Dashboard() {
                         flexShrink: 0,
                       }}
                     >
-                      <span style={{ fontSize: 14, fontWeight: 600, color: C.sage, lineHeight: 1 }}>{t.match}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: C.sage, lineHeight: 1 }}>{t.match}%</span>
                       <span style={{ fontSize: 8, color: C.sageMid }}>match</span>
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -332,7 +332,7 @@ export default function Dashboard() {
             </div>
 
             {/* Right column */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
               {/* Phase breakdown */}
               <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "20px 22px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 15, color: C.soil, display: "block", marginBottom: 16 }}>Trials by phase</span>

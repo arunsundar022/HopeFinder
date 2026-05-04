@@ -60,7 +60,7 @@ const MatchRing = ({ val }) => {
         flexShrink: 0,
       }}
     >
-      <span style={{ fontSize: 16, fontWeight: 600, color, lineHeight: 1 }}>{val}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color, lineHeight: 1 }}>{val}%</span>
       <span style={{ fontSize: 8, color, opacity: 0.7, marginTop: 1 }}>match</span>
     </div>
   );
@@ -175,8 +175,8 @@ export default function TrialResults() {
       return name.includes(search.toLowerCase()) || id.includes(search.toLowerCase());
     })
     .sort((a, b) => {
-      const aMatch = a.matchScore ?? a.match ?? 0;
-      const bMatch = b.matchScore ?? b.match ?? 0;
+      const aMatch = a.matchScore != null ? a.matchScore * 100 : (a.match ?? 0);
+      const bMatch = b.matchScore != null ? b.matchScore * 100 : (b.match ?? 0);
       const aDist = a.dist ?? a.distance ?? 0;
       const bDist = b.dist ?? b.distance ?? 0;
       return sort === "match" ? bMatch - aMatch : aDist - bDist;
@@ -204,7 +204,7 @@ export default function TrialResults() {
   return (
     <>
       <style>{FONTS}</style>
-      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg, overflowX: "hidden" }}>
       <Navbar active="Trials" />
 
       <div style={{ width: "100%", padding: "36px 48px 72px" }}>
@@ -339,7 +339,7 @@ export default function TrialResults() {
             {sorted.map((t) => (
               <Card key={t.nctId || t.id} pad="16px 20px">
                 <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                  <MatchRing val={t.matchScore ?? t.match ?? 0} />
+                  <MatchRing val={t.matchScore != null ? Math.round(t.matchScore * 100) : (t.match ?? 0)} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 5 }}>
                       <p
@@ -389,7 +389,7 @@ export default function TrialResults() {
             {sorted.map((t) => (
               <Card key={t.nctId || t.id} pad="18px 20px">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                  <MatchRing val={t.matchScore ?? t.match ?? 0} />
+                  <MatchRing val={t.matchScore != null ? Math.round(t.matchScore * 100) : (t.match ?? 0)} />
                   <Btn variant="ghost" size="sm" onClick={() => handleWatchlist(t)}>
                     {watchlisted[t.nctId || t.id] ? "★" : "⭐"}
                   </Btn>
