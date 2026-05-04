@@ -65,7 +65,7 @@ exports.addSavedTrial = async (req, res) => {
       { upsert: true, new: true }
     );
     res.json(profile);
-  } catch (_err) {
+  } catch {
     res.status(500).json({ error: 'Failed to save trial' });
   }
 };
@@ -79,7 +79,7 @@ exports.removeSavedTrial = async (req, res) => {
       { new: true }
     );
     res.json(profile);
-  } catch (_err) {
+  } catch {
     res.status(500).json({ error: 'Failed to remove trial' });
   }
 };
@@ -90,7 +90,7 @@ exports.getSavedTrials = async (req, res) => {
     const savedTrialData = profile?.savedTrialData;
     const trials = savedTrialData ? [...savedTrialData.values()] : [];
     res.json(trials);
-  } catch (_err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch watchlist' });
   }
 };

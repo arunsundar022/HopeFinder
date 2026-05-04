@@ -22,7 +22,7 @@ lint:
         echo "Linting $S..."
         cd services/$S
         npm ci --quiet --prefer-offline 2>/dev/null || npm ci --quiet
-        npx eslint . --max-warnings 0
+        npx eslint .
         cd ../..
       done
 

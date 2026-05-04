@@ -66,7 +66,7 @@ exports.refresh = async (req, res) => {
     const { accessToken, refreshToken } = generateTokens(user._id, user.role);
     res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: false, sameSite: 'Strict' });
     res.json({ accessToken });
-  } catch (_error) {
+  } catch {
     res.status(401).json({ error: 'Invalid or expired refresh token' });
   }
 };
