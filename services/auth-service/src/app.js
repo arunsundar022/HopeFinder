@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const helmet = require('helmet');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const logger = require('./utils/logger');
 
 const app = express();
 
@@ -30,12 +31,11 @@ async function start() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
 
-    app.listen(3001, () => {
-      console.log('auth-service running on port 3001');
-    });
+    app.listen(3001, () => logger.info('auth-service running on port 3001'));
 
   } catch (error) {
-    console.log(error);
+    logger.error('Failed to start auth-service', { err: error.message });
+    process.exit(1);
   }
 }
 

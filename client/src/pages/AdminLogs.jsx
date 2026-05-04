@@ -132,7 +132,7 @@ export default function AdminLogs() {
       });
   }, []);
 
-  // Simulate real-time log updates
+  
   useEffect(() => {
     const interval = setInterval(() => {
       const newLog = {

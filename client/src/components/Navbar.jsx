@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -102,7 +102,6 @@ export default function Navbar({ active }) {
         </div>
       </div>
 
-      {/* Avatar with dropdown */}
       <div ref={dropdownRef} style={{ position: "relative" }}>
         <div
           onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -124,7 +123,6 @@ export default function Navbar({ active }) {
           {initials}
         </div>
 
-        {/* Dropdown menu */}
         {dropdownOpen && (
           <div
             style={{

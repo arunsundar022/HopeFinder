@@ -1,7 +1,6 @@
 function runTOPSIS(trials, weights, patientProfile) {
     if (!trials || !trials.length) return [];
 
-    // Decision matrix [trial x 4 criteria]
     const matrix = trials.map((t) => [
         calculateDistanceScore(t, patientProfile),
         calculatePhaseScore(t),
@@ -9,10 +8,8 @@ function runTOPSIS(trials, weights, patientProfile) {
         calculateStatusScore(t),
     ]);
 
-    // Euclidean normalisation
     const normalized = normalizeMatrix(matrix);
 
-    // Apply weights
     const w = [weights.distance, weights.phase, weights.symptomMatch, weights.status];
     const weighted = normalized.map((row) => row.map((v, j) => v * w[j]));
 
@@ -21,7 +18,6 @@ function runTOPSIS(trials, weights, patientProfile) {
     const PIS = Array.from({ length: n }, (_, j) => Math.max(...weighted.map((r) => r[j])));
     const NIS = Array.from({ length: n }, (_, j) => Math.min(...weighted.map((r) => r[j])));
 
-    // Separations
     const sep = weighted.map((row) => ({
         dPlus: Math.sqrt(row.reduce((s, v, j) => s + (v - PIS[j]) ** 2, 0)),
         dMinus: Math.sqrt(row.reduce((s, v, j) => s + (v - NIS[j]) ** 2, 0)),

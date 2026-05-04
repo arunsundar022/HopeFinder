@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProfile } from "../api/profileApi";
 import { getRankedTrials } from "../api/trialApi";
@@ -34,14 +34,6 @@ const FONTS = `
   input, button { font-family: inherit; }
 `;
 
-const TRIALS = [
-  { id: "NCT04821935", name: "Compound X — Rare Metabolic Disorders", sponsor: "BioNova Therapeutics", match: 94, phase: "Phase III", status: "Recruiting", loc: "Dublin, IE", dist: 8, updated: "2 days ago", enrolled: "142 / 200" },
-  { id: "NCT03956290", name: "Gene Therapy in Lysosomal Storage Disease", sponsor: "GenViva Ltd", match: 88, phase: "Phase II", status: "Recruiting", loc: "London, UK", dist: 464, updated: "1 week ago", enrolled: "67 / 120" },
-  { id: "NCT05123400", name: "Enzyme Replacement for Gaucher Disease", sponsor: "Takeda", match: 81, phase: "Phase III", status: "Active", loc: "Paris, FR", dist: 781, updated: "Today", enrolled: "198 / 250" },
-  { id: "NCT05678900", name: "Oral Substrate Reduction Therapy — Gaucher Type 1", sponsor: "Sanofi Genzyme", match: 76, phase: "Phase II", status: "Recruiting", loc: "Amsterdam, NL", dist: 920, updated: "3 days ago", enrolled: "33 / 80" },
-  { id: "NCT04200001", name: "Biomarker Study in Rare Lysosomal Disease", sponsor: "UniResearch", match: 61, phase: "Phase I", status: "Recruiting", loc: "Munich, DE", dist: 1320, updated: "2 weeks ago", enrolled: "12 / 40" },
-  { id: "NCT03450000", name: "Long-term Safety Extension — Enzyme Replacement", sponsor: "Shire", match: 57, phase: "Phase IV", status: "Active", loc: "Barcelona, ES", dist: 1680, updated: "1 month ago", enrolled: "89 / 100" },
-];
 
 const MatchRing = ({ val }) => {
   const color = val >= 80 ? C.sage : val >= 60 ? C.clay : C.slate;
@@ -126,7 +118,7 @@ const Divider = ({ margin = "16px 0" }) => <div style={{ height: "0.5px", backgr
 
 export default function TrialResults() {
   const navigate = useNavigate();
-  const [trials, setTrials] = useState(TRIALS);
+  const [trials, setTrials] = useState([]);
   const [profile, setProfile] = useState(null);
   const [sort, setSort] = useState("match");
   const [filter, setFilter] = useState("All");
@@ -208,7 +200,6 @@ export default function TrialResults() {
       <Navbar active="Trials" />
 
       <div style={{ width: "100%", padding: "36px 48px 72px" }}>
-        {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
           <div>
             <span style={{ fontFamily: "'Lora', serif", fontSize: 24, color: C.soil, display: "block", marginBottom: 4 }}>Your trial matches</span>
@@ -228,10 +219,8 @@ export default function TrialResults() {
           </div>
         )}
 
-        {/* Toolbar */}
         <Card style={{ marginBottom: 20 }} pad="14px 18px">
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {/* Search */}
             <div style={{ position: "relative", flex: "1 1 200px" }}>
               <input
                 value={search}
@@ -250,7 +239,6 @@ export default function TrialResults() {
               />
               <span style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: C.slate }}>🔍</span>
             </div>
-            {/* Phase filter */}
             <div style={{ display: "flex", gap: 4 }}>
               {phases.map((p) => (
                 <button
@@ -272,7 +260,6 @@ export default function TrialResults() {
               ))}
             </div>
             <Divider margin="0" />
-            {/* Sort */}
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <span style={{ fontSize: 11, color: C.slate }}>Sort:</span>
               <button
@@ -306,7 +293,6 @@ export default function TrialResults() {
                 Nearest
               </button>
             </div>
-            {/* View toggle */}
             <div style={{ display: "flex", gap: 2, marginLeft: "auto" }}>
               {["list", "grid"].map((v) => (
                 <button
@@ -333,7 +319,6 @@ export default function TrialResults() {
           </div>
         </Card>
 
-        {/* Trial cards */}
         {view === "list" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {sorted.map((t) => (

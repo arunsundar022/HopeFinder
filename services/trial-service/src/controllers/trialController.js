@@ -5,7 +5,6 @@ const logger = require('../utils/logger');
 
 const adapter = new ClinicalTrialsAdapter();
 
-// UC04-UC08 — Public: rank trials for authenticated user
 exports.rankTrials = async (req, res) => {
   try {
     const { condition } = req.query;
@@ -13,7 +12,6 @@ exports.rankTrials = async (req, res) => {
 
     logger.info('Ranking trials', { userId: req.user?.id, condition });
 
-    // Fetch user profile weights + location + synonyms from profile-service
     let profile;
     try {
         const response = await serviceClient.get(
@@ -69,7 +67,6 @@ exports.rankTrials = async (req, res) => {
   }
 };
 
-// UC08 — Get a single trial by NCT ID
 exports.getTrialById = async (req, res) => {
   try {
     const axios = require('axios');
@@ -88,7 +85,6 @@ exports.getTrialById = async (req, res) => {
   }
 };
 
-// Internal — called by scan-service (UC10): rank without user context, use defaults
 exports.rankTrialsInternal = async (req, res) => {
   try {
     const { condition } = req.query;
