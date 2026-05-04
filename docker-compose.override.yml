@@ -1,0 +1,7 @@
+# Local development override — loaded automatically by docker compose up
+# Production uses docker-compose.cicd.yml instead (which sets the CI_API_PORT)
+services:
+  hopefinder:
+    container_name: hopefinder
+    ports:
+      - "80:80"
