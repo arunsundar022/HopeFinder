@@ -6,27 +6,27 @@ import { useToast } from "../components/Toast";
 import Navbar from "../components/Navbar";
 
 const C = {
-  soil: "#3B2E1E",
-  bark: "#6B5240",
-  clay: "#A07855",
-  linen: "#EDE5D8",
-  cream: "#F5F0E8",
-  bg: "#FAFAF8",
+  soil: "#0F172A",
+  bark: "#334155",
+  clay: "#0369A1",
+  linen: "#E2E8F0",
+  cream: "#EFF6FF",
+  bg: "#F8FAFC",
   white: "#FFFFFF",
-  sage: "#4A7C59",
-  sageMid: "#6FA882",
-  sageLight: "#E8F2EC",
-  sageBorder: "#B5D8C2",
-  slate: "#7A8A96",
+  sage: "#065F46",
+  sageMid: "#10B981",
+  sageLight: "#ECFDF5",
+  sageBorder: "#A7F3D0",
+  slate: "#64748B",
 };
 
 const FONTS = `
-  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;1,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
-  input, textarea, select, button { font-family: 'DM Sans', sans-serif; background: #fff; color: ${C.soil}; }
-  input::placeholder, textarea::placeholder { color: #A8A090; }
+  body { font-family: 'Inter', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
+  input, textarea, select, button { font-family: inherit; background: #fff; color: ${C.soil}; }
+  input::placeholder, textarea::placeholder { color: #94A3B8; }
 `;
 
 
@@ -217,8 +217,8 @@ export default function Profile() {
       <style>{FONTS}</style>
       <Navbar active="Profile" />
 
-      <div style={{ display: "flex", flexDirection: "column", minHeight: "calc(100vh - 56px)", background: C.bg }}>
-      <div style={{ flex: 1, width: "100%", padding: "36px 48px 72px" }}>
+      <div style={{ width: "100%", minHeight: "calc(100vh - 56px)", background: C.bg }}>
+      <div style={{ width: "100%", padding: "36px 48px 72px" }}>
         <div style={{ marginBottom: 28 }}>
           <span
             style={{

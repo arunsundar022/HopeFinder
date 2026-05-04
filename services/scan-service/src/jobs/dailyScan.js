@@ -1,9 +1,9 @@
 const cron = require('node-cron');
 const serviceClient = require('../utils/serviceClient');
 
-const WATCHLIST_URL = process.env.WATCHLIST_URL;
-const TRIAL_URL = process.env.TRIAL_URL;
-const NOTIFICATION_URL = process.env.NOTIFICATION_URL;
+const WATCHLIST_URL = process.env.WATCHLIST_SERVICE_URL;
+const TRIAL_URL = process.env.TRIAL_SERVICE_URL;
+const NOTIFICATION_URL = process.env.NOTIFICATION_SERVICE_URL;
 
 cron.schedule('0 0 * * *', async () => {
   console.log('UC10 — Daily trial scan started');
