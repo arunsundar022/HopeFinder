@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProfile } from "../api/profileApi";
 import { getRankedTrials } from "../api/trialApi";
+import { addToWatchlist } from "../api/watchlistApi";
 import Navbar from "../components/Navbar";
 
 const C = {
@@ -130,6 +131,7 @@ export default function TrialResults() {
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
+  const [watchlisted, setWatchlisted] = useState({});
 
   const phases = ["All", "Phase I", "Phase II", "Phase III", "Phase IV"];
 
@@ -140,7 +142,7 @@ export default function TrialResults() {
       try {
         const profileData = await getProfile();
         setProfile(profileData);
-        const condition = profileData?.diagnosis?.name || profileData?.diagnosis?.code;
+        const condition = profileData?.diagnosis?.conditionName || profileData?.diagnosis?.orphacode;
         if (!condition) {
           setApiError("Please complete your diagnosis in your profile before searching trials.");
           return;
@@ -175,6 +177,25 @@ export default function TrialResults() {
       const bDist = b.dist ?? b.distance ?? 0;
       return sort === "match" ? bMatch - aMatch : aDist - bDist;
     });
+
+  const handleWatchlist = async (t) => {
+    const id = t.nctId || t.id;
+    if (watchlisted[id]) return;
+    try {
+      const trialData = {
+        id,
+        name: t.title || t.name,
+        phase: t.phase,
+        status: t.status,
+        match: Math.round((t.matchScore ?? t.match ?? 0) * 100),
+        loc: t.loc || t.locations?.[0]?.facility || "N/A",
+      };
+      await addToWatchlist(id, trialData);
+      setWatchlisted((prev) => ({ ...prev, [id]: true }));
+    } catch {
+      // silently fail — user can try again from trial detail
+    }
+  };
 
   return (
     <>
@@ -343,7 +364,9 @@ export default function TrialResults() {
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <Btn variant="ghost" size="sm">⭐</Btn>
+                    <Btn variant="ghost" size="sm" onClick={() => handleWatchlist(t)}>
+                      {watchlisted[t.nctId || t.id] ? "★" : "⭐"}
+                    </Btn>
                     <Btn
                       variant="primary"
                       size="sm"
@@ -362,7 +385,9 @@ export default function TrialResults() {
               <Card key={t.nctId || t.id} pad="18px 20px">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                   <MatchRing val={t.matchScore ?? t.match ?? 0} />
-                  <Btn variant="ghost" size="sm">⭐</Btn>
+                  <Btn variant="ghost" size="sm" onClick={() => handleWatchlist(t)}>
+                    {watchlisted[t.nctId || t.id] ? "★" : "⭐"}
+                  </Btn>
                 </div>
                 <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 4, lineHeight: 1.4 }}>{t.title || t.name}</p>
                 <p style={{ fontSize: 11, color: C.slate, marginBottom: 10 }}>

@@ -135,8 +135,7 @@ export default function Watchlist() {
       setItems((i) => i.filter((t) => t.id !== id));
       addToast("Trial removed from watchlist", "success");
     } catch {
-      setItems((i) => i.filter((t) => t.id !== id));
-      addToast("Trial removed from watchlist", "success");
+      addToast("Failed to remove trial. Please try again.", "error");
     }
   };
 
@@ -296,10 +295,7 @@ export default function Watchlist() {
             <Divider margin="24px 0 16px" />
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
               <Btn variant="ghost" size="sm" onClick={handleExport}>
-                📄 Export list (PDF)
-              </Btn>
-              <Btn variant="ghost" size="sm">
-                ✉️ Share with doctor
+                📄 Export list (CSV)
               </Btn>
             </div>
           </>

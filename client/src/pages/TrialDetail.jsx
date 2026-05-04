@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getTrial } from "../api/trialApi";
 import { addToWatchlist } from "../api/watchlistApi";
 import { useToast } from "../components/Toast";
+import Navbar from "../components/Navbar";
 
 const C = {
   soil: "#3B2E1E",
@@ -188,8 +189,7 @@ export default function TrialDetail() {
     sites: (trial.protocolSection?.contactsLocationsModule?.locations || []).map(l => ({
       name: l.facility,
       city: `${l.city}, ${l.country}`,
-      dist: Math.round(Math.random() * 500),
-      contact: l.contacts?.[0]?.email || "Contact for details"
+      contact: l.contacts?.[0]?.email || null
     })),
     enrollment: trial.protocolSection?.statusModule?.enrollmentInfo?.count,
     completionDate: trial.protocolSection?.statusModule?.completionDateStruct?.date,
@@ -227,13 +227,20 @@ export default function TrialDetail() {
   return (
     <>
       <style>{FONTS}</style>
+      <Navbar active="Trials" />
       {loading ? (
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px", color: C.slate, fontSize: 14 }}>
           Loading trial details…
         </div>
       ) : error ? (
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px", background: C.terraLight, border: `1px solid ${C.terraBorder}`, borderRadius: 10, color: C.terra, fontSize: 14 }}>
-          {error}
+        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
+          <button onClick={handleBack} style={{ fontSize: 13, color: C.clay, background: "none", border: "none", cursor: "pointer", marginBottom: 20 }}>
+            ← Back to results
+          </button>
+          <div style={{ background: "#FDF2F2", border: "1px solid #F8D7DA", borderRadius: 10, padding: "20px 24px", color: "#9B1C1C", fontSize: 14 }}>
+            <p style={{ fontWeight: 600, marginBottom: 4 }}>Trial not found</p>
+            <p style={{ fontSize: 13 }}>{error}</p>
+          </div>
         </div>
       ) : (
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
@@ -258,11 +265,18 @@ export default function TrialDetail() {
               onClick={async () => {
                 if (!watchlisted) {
                   try {
-                    await addToWatchlist(id);
+                    const trialData = {
+                      id: t.nctId,
+                      name: t.title,
+                      phase: t.phase,
+                      status: t.status,
+                      match: matchValue,
+                      loc: t.sites?.[0]?.city || "N/A",
+                    };
+                    await addToWatchlist(t.nctId, trialData);
                     setWatchlisted(true);
                     addToast("Trial added to watchlist", "success");
-                  } catch (err) {
-                    setError("Failed to add to watchlist. Please try again.");
+                  } catch {
                     addToast("Failed to add to watchlist", "error");
                   }
                 }
@@ -270,7 +284,39 @@ export default function TrialDetail() {
             >
               {watchlisted ? "⭐ Watchlisted" : "⭐ Add to watchlist"}
             </Btn>
-            <Btn variant="ghost" size="sm">
+            <Btn
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                try {
+                  const res = await fetch("http://localhost/api/export/trials", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${localStorage.getItem("hopefinder_token")}`,
+                    },
+                    body: JSON.stringify({
+                      trials: [{
+                        title: t.title,
+                        nctId: t.nctId,
+                        matchScore: matchValue / 100,
+                      }],
+                    }),
+                  });
+                  if (!res.ok) throw new Error("Export failed");
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${t.nctId || "trial"}-hopefinder.pdf`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  addToast("PDF exported successfully", "success");
+                } catch {
+                  addToast("Export failed. Please try again.", "error");
+                }
+              }}
+            >
               📄 Export PDF
             </Btn>
           </div>
@@ -341,29 +387,17 @@ export default function TrialDetail() {
 
             {/* Trial sites */}
             <Card>
-              <SectionLabel>Trial sites near you</SectionLabel>
+              <SectionLabel>Trial sites</SectionLabel>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {(t.sites || SITES).slice(0, 5).map((s, i, arr) => (
                   <div key={s.name + i}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: "10px 0",
-                      }}
-                    >
-                      <div>
-                        <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 3 }}>
-                          {s.name}
-                        </p>
-                        <p style={{ fontSize: 11, color: C.slate }}>
-                          📍 {s.city} · {s.dist} km
-                        </p>
-                      </div>
-                      <Btn variant="ghost" size="sm">
-                        Contact →
-                      </Btn>
+                    <div style={{ padding: "10px 0" }}>
+                      <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 3 }}>
+                        {s.name}
+                      </p>
+                      <p style={{ fontSize: 11, color: C.slate }}>
+                        📍 {s.city}
+                      </p>
                     </div>
                     {i < arr.length - 1 && <Divider margin="0" />}
                   </div>
@@ -373,25 +407,6 @@ export default function TrialDetail() {
                     No trial sites information available.
                   </p>
                 )}
-              </div>
-              {/* Map placeholder */}
-              <div
-                style={{
-                  marginTop: 14,
-                  height: 120,
-                  borderRadius: 8,
-                  overflow: "hidden",
-                  background: `repeating-linear-gradient(45deg, ${C.cream} 0px, ${C.cream} 10px, ${C.linen} 10px, ${C.linen} 20px)`,
-                  border: `1px solid ${C.linen}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div style={{ textAlign: "center" }}>
-                  <p style={{ fontSize: 20, marginBottom: 4 }}>🗺️</p>
-                  <p style={{ fontSize: 12, color: C.slate }}>Map integration (Google Maps / Leaflet)</p>
-                </div>
               </div>
             </Card>
           </div>
@@ -409,8 +424,6 @@ export default function TrialDetail() {
                 { label: "Enrollment", val: t.enrollment || "N/A" },
                 { label: "Closing date", val: t.completionDate || "N/A" },
                 { label: "Intervention", val: t.intervention || "N/A" },
-
-                { label: "Duration", val: "52 weeks + OLE" },
               ].map((r, i, arr) => (
                 <div key={r.label}>
                   <div
@@ -465,7 +478,7 @@ export default function TrialDetail() {
                   Composite score
                 </span>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 20, color: C.sage }}>
-                  94%
+                  {matchValue > 0 ? `${matchValue}%` : "N/A"}
                 </span>
               </div>
             </Card>
@@ -475,16 +488,27 @@ export default function TrialDetail() {
               <Btn
                 variant={watchlisted ? "sage" : "primary"}
                 full
-                style={{ marginBottom: 8 }}
-                onClick={() => setWatchlisted((w) => !w)}
+                onClick={async () => {
+                  if (!watchlisted) {
+                    try {
+                      const trialData = {
+                        id: t.nctId,
+                        name: t.title,
+                        phase: t.phase,
+                        status: t.status,
+                        match: matchValue,
+                        loc: t.sites?.[0]?.city || "N/A",
+                      };
+                      await addToWatchlist(t.nctId, trialData);
+                      setWatchlisted(true);
+                      addToast("Trial added to watchlist", "success");
+                    } catch {
+                      addToast("Failed to add to watchlist", "error");
+                    }
+                  }
+                }}
               >
                 {watchlisted ? "⭐ Watchlisted" : "⭐ Add to watchlist"}
-              </Btn>
-              <Btn variant="outline" full style={{ marginBottom: 8 }}>
-                📄 Download summary
-              </Btn>
-              <Btn variant="ghost" full>
-                ✉️ Contact site
               </Btn>
             </Card>
           </div>

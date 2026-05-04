@@ -53,3 +53,44 @@ exports.getProfileById = async (req, res) => {
 
   res.json(profile);
 };
+
+exports.addSavedTrial = async (req, res) => {
+  try {
+    const { trialId, trialData } = req.body;
+    if (!trialId) return res.status(400).json({ error: 'trialId is required' });
+
+    const profile = await Profile.findOneAndUpdate(
+      { userId: req.user.id },
+      { $addToSet: { savedTrials: trialId }, $set: { [`savedTrialData.${trialId}`]: trialData || {} } },
+      { upsert: true, new: true }
+    );
+    res.json(profile);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save trial' });
+  }
+};
+
+exports.removeSavedTrial = async (req, res) => {
+  try {
+    const { trialId } = req.params;
+    const profile = await Profile.findOneAndUpdate(
+      { userId: req.user.id },
+      { $pull: { savedTrials: trialId }, $unset: { [`savedTrialData.${trialId}`]: '' } },
+      { new: true }
+    );
+    res.json(profile);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove trial' });
+  }
+};
+
+exports.getSavedTrials = async (req, res) => {
+  try {
+    const profile = await Profile.findOne({ userId: req.user.id });
+    const savedTrialData = profile?.savedTrialData;
+    const trials = savedTrialData ? [...savedTrialData.values()] : [];
+    res.json(trials);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch watchlist' });
+  }
+};

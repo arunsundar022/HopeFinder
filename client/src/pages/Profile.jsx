@@ -23,8 +23,10 @@ const C = {
 const FONTS = `
   @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
-  input, button { font-family: 'DM Sans', sans-serif; }
+  input, textarea, select, button { font-family: 'DM Sans', sans-serif; background: #fff; color: ${C.soil}; }
+  input::placeholder, textarea::placeholder { color: #A8A090; }
 `;
 
 
@@ -79,7 +81,7 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -106,6 +108,12 @@ export default function Profile() {
   });
   const [saved, setSaved] = useState(false);
   const [tab, setTab] = useState("personal");
+  const [notes, setNotes] = useState("");
+  const [notifPrefs, setNotifPrefs] = useState({
+    "Trial status changes": true,
+    "New matches for my profile": true,
+    "Deadline reminders": true,
+  });
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -115,8 +123,8 @@ export default function Profile() {
         setProfileData(data);
         if (data) {
           setForm({
-            name: data.name || "Jane Doe",
-            email: data.email || "jane.doe@example.com",
+            name: user?.name || "",
+            email: user?.email || "",
             dob: data.biometrics?.dateOfBirth?.split("T")[0] || "",
             sex: data.biometrics?.biologicalSex || "Female",
             city: data.location?.city || "",
@@ -133,6 +141,7 @@ export default function Profile() {
               symptomMatch: Math.round(data.weights.symptomMatch * 100),
             });
           }
+          if (data.diagnosis?.notes) setNotes(data.diagnosis.notes);
         }
       } catch (err) {
         setError("Failed to load profile");
@@ -165,7 +174,8 @@ export default function Profile() {
           phase: weights.phase / 100,
           status: weights.status / 100,
           symptomMatch: weights.symptomMatch / 100,
-        }
+        },
+        "diagnosis.notes": notes,
       };
 
       await upsertProfile(payload);
@@ -207,7 +217,8 @@ export default function Profile() {
       <style>{FONTS}</style>
       <Navbar active="Profile" />
 
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 24px 72px" }}>
+      <div style={{ display: "flex", flexDirection: "column", minHeight: "calc(100vh - 56px)", background: C.bg }}>
+      <div style={{ flex: 1, width: "100%", padding: "36px 48px 72px" }}>
         <div style={{ marginBottom: 28 }}>
           <span
             style={{
@@ -322,10 +333,12 @@ export default function Profile() {
                   margin: "0 auto 8px",
                 }}
               >
-                JD
+                {user?.name ? user.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() : "??"}
               </div>
-              <p style={{ fontSize: 13, fontWeight: 500, color: C.soil }}>Jane Doe</p>
-              <p style={{ fontSize: 11, color: C.slate }}>Member since 2026</p>
+              <p style={{ fontSize: 13, fontWeight: 500, color: C.soil }}>{user?.name || ""}</p>
+              <p style={{ fontSize: 11, color: C.slate }}>
+                {user?.createdAt ? `Member since ${new Date(user.createdAt).getFullYear()}` : "Member"}
+              </p>
             </div>
             {tabs.map((t) => (
               <button
@@ -495,20 +508,24 @@ export default function Profile() {
                   }}
                 >
                   <p style={{ fontSize: 14, fontWeight: 500, color: C.sage }}>
-                    {profileData?.diagnosis?.conditionName || "Gaucher disease type 1"}
+                    {profileData?.diagnosis?.conditionName || "No diagnosis set"}
                   </p>
-                  <p style={{ fontSize: 11, color: C.sageMid, marginTop: 2 }}>
-                    ORPHA:{profileData?.diagnosis?.orphacode || "2570"} · Rare inborn error of metabolism
-                  </p>
+                  {profileData?.diagnosis?.orphacode && (
+                    <p style={{ fontSize: 11, color: C.sageMid, marginTop: 2 }}>
+                      ORPHA:{profileData.diagnosis.orphacode} · Rare inborn error of metabolism
+                    </p>
+                  )}
                 </div>
-                <Btn variant="outline" size="sm" style={{ marginBottom: 22 }}>
+                <Btn variant="outline" size="sm" style={{ marginBottom: 22 }} onClick={() => navigate("/onboarding2")}>
                   Change diagnosis
                 </Btn>
                 <Divider />
                 <SectionLabel>Notes</SectionLabel>
                 <textarea
                   rows={4}
-                  defaultValue="Confirmed by genetic testing in 2021. Currently on enzyme replacement therapy."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Add any notes about your diagnosis..."
                   style={{
                     width: "100%",
                     padding: "10px 12px",
@@ -618,45 +635,47 @@ export default function Profile() {
                 )}
                 <Divider />
                 <SectionLabel>Notifications</SectionLabel>
-                {[
-                  "Trial status changes",
-                  "New matches for my profile",
-                  "Deadline reminders",
-                ].map((n) => (
-                  <div
-                    key={n}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: 12,
-                    }}
-                  >
-                    <span style={{ fontSize: 13, color: C.bark }}>{n}</span>
+                {Object.keys(notifPrefs).map((n) => {
+                  const on = notifPrefs[n];
+                  return (
                     <div
+                      key={n}
                       style={{
-                        width: 36,
-                        height: 20,
-                        borderRadius: 10,
-                        background: C.sage,
                         display: "flex",
+                        justifyContent: "space-between",
                         alignItems: "center",
-                        padding: "2px",
-                        cursor: "pointer",
+                        marginBottom: 12,
                       }}
                     >
+                      <span style={{ fontSize: 13, color: C.bark }}>{n}</span>
                       <div
+                        onClick={() => setNotifPrefs((p) => ({ ...p, [n]: !p[n] }))}
                         style={{
-                          width: 16,
-                          height: 16,
-                          borderRadius: "50%",
-                          background: "#fff",
-                          marginLeft: "auto",
+                          width: 36,
+                          height: 20,
+                          borderRadius: 10,
+                          background: on ? C.sage : C.linen,
+                          display: "flex",
+                          alignItems: "center",
+                          padding: "2px",
+                          cursor: "pointer",
+                          transition: "background 0.2s",
                         }}
-                      />
+                      >
+                        <div
+                          style={{
+                            width: 16,
+                            height: 16,
+                            borderRadius: "50%",
+                            background: "#fff",
+                            marginLeft: on ? "auto" : 0,
+                            transition: "margin 0.2s",
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
                 <Divider />
                 <SectionLabel style={{ color: "#B5563A" }}>
                   Danger zone
@@ -674,7 +693,7 @@ export default function Profile() {
 
             <Divider margin="22px 0 18px" />
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-              <Btn variant="ghost" size="sm">
+              <Btn variant="ghost" size="sm" onClick={() => navigate(-1)}>
                 Cancel
               </Btn>
               <Btn variant="primary" size="sm" onClick={handleSave}>
@@ -683,6 +702,7 @@ export default function Profile() {
             </div>
           </Card>
         </div>
+      </div>
       </div>
     </>
   );
