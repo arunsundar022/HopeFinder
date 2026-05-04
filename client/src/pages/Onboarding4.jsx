@@ -2,20 +2,21 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loadOnboarding, clearOnboarding } from "../utils/onboardingStorage";
 import { upsertProfile } from "../api/profileApi";
+import { useAuth } from "../context/AuthContext";
 
 const C = {
-  soil: "#3B2E1E",
-  bark: "#6B5240",
-  clay: "#A07855",
-  linen: "#EDE5D8",
-  cream: "#F5F0E8",
-  bg: "#FAFAF8",
+  soil: "#0F172A",
+  bark: "#334155",
+  clay: "#0369A1",
+  linen: "#E2E8F0",
+  cream: "#EFF6FF",
+  bg: "#F8FAFC",
   white: "#FFFFFF",
-  sage: "#4A7C59",
-  sageMid: "#6FA882",
-  sageLight: "#E8F2EC",
-  sageBorder: "#B5D8C2",
-  slate: "#7A8A96",
+  sage: "#065F46",
+  sageMid: "#10B981",
+  sageLight: "#ECFDF5",
+  sageBorder: "#A7F3D0",
+  slate: "#64748B",
   terra: "#B5563A",
   terraLight: "#FAF0EC",
   terraBorder: "#E8C0B0",
@@ -225,6 +226,7 @@ const Btn = ({
 
 export default function Onboarding4() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const stored = loadOnboarding();
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -240,16 +242,28 @@ export default function Onboarding4() {
 
     try {
       await upsertProfile({
-        personal: stored.personal,
+        biometrics: {
+          dateOfBirth: stored.personal.dob,
+          biologicalSex: stored.personal.sex,
+          heightCm: parseFloat(stored.personal.height) || undefined,
+          weightKg: parseFloat(stored.personal.weight) || undefined,
+        },
+        location: {
+          city: stored.personal.city,
+          country: stored.personal.country,
+        },
         diagnosis: {
-          ...stored.diagnosis.condition,
+          conditionName: stored.diagnosis.condition?.name,
+          orphacode: stored.diagnosis.condition?.code,
           notes: stored.diagnosis.notes,
         },
-        preferences: {
-          phase: stored.priorities.phase,
-          distance: stored.priorities.distance,
+        weights: {
+          distance: (stored.priorities.weights.distance ?? 70) / 100,
+          phase: (stored.priorities.weights.phase ?? 60) / 100,
+          status: (stored.priorities.weights.status ?? 80) / 100,
+          symptomMatch: (stored.priorities.weights.alignment ?? 90) / 100,
         },
-        weights: stored.priorities.weights,
+        wizardComplete: true,
       });
 
       clearOnboarding();
@@ -312,7 +326,7 @@ export default function Onboarding4() {
               marginBottom: 10,
             }}
           >
-            You're all set, Jane
+            {"You're all set, "}{user?.name?.split(" ")[0] || "there"}
           </span>
           <p
             style={{
@@ -322,33 +336,9 @@ export default function Onboarding4() {
               marginBottom: 28,
             }}
           >
-            HopeFinder is now searching <strong>147 active trials</strong> matched
-            to your profile. Your personalised dashboard is ready.
+            HopeFinder is now searching active trials matched to your profile.
+            Your personalised dashboard is ready.
           </p>
-          <div
-            style={{
-              background: C.sageLight,
-              border: `1px solid ${C.sageBorder}`,
-              borderRadius: 10,
-              padding: "14px 18px",
-              marginBottom: 24,
-              textAlign: "left",
-            }}
-          >
-            <p
-              style={{
-                fontSize: 13,
-                color: C.sage,
-                fontWeight: 500,
-                marginBottom: 4,
-              }}
-            >
-              ✨ Top match found
-            </p>
-            <p style={{ fontSize: 12, color: C.bark }}>
-              NCT04821935 — 94% match · Phase III · Dublin
-            </p>
-          </div>
           <Btn variant="primary" size="lg" full onClick={handleDashboard}>
             Go to my dashboard →
           </Btn>
@@ -378,7 +368,7 @@ export default function Onboarding4() {
         <span style={{ fontSize: 12, color: C.slate }}>Step 4 of 4</span>
       </header>
 
-      <div style={{ maxWidth: 580, margin: "0 auto", padding: "44px 24px 80px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "44px 24px 80px" }}>
         <Card style={{ marginBottom: 30 }} pad="16px 22px">
           <Stepper current={3} />
         </Card>

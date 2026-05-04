@@ -3,18 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { loadOnboarding, saveOnboarding } from "../utils/onboardingStorage";
 
 const C = {
-  soil: "#3B2E1E",
-  bark: "#6B5240",
-  clay: "#A07855",
-  linen: "#EDE5D8",
-  cream: "#F5F0E8",
-  bg: "#FAFAF8",
+  soil: "#0F172A",
+  bark: "#334155",
+  clay: "#0369A1",
+  linen: "#E2E8F0",
+  cream: "#EFF6FF",
+  bg: "#F8FAFC",
   white: "#FFFFFF",
-  sage: "#4A7C59",
-  sageMid: "#6FA882",
-  sageLight: "#E8F2EC",
-  sageBorder: "#B5D8C2",
-  slate: "#7A8A96",
+  sage: "#065F46",
+  sageMid: "#10B981",
+  sageLight: "#ECFDF5",
+  sageBorder: "#A7F3D0",
+  slate: "#64748B",
 };
 
 const FONTS = `
@@ -27,42 +27,32 @@ const FONTS = `
 const STEPS = ["Personal details", "Diagnosis", "Priorities", "Review"];
 
 const ORPHAS = [
-  {
-    code: "ORPHA:586",
-    name: "Cystic fibrosis",
-    group: "Rare respiratory disease",
-  },
-  {
-    code: "ORPHA:848",
-    name: "Prader-Willi syndrome",
-    group: "Rare developmental defect",
-  },
-  { code: "ORPHA:93", name: "Wilson disease", group: "Rare hepatic disease" },
-  {
-    code: "ORPHA:2570",
-    name: "Gaucher disease type 1",
-    group: "Rare inborn error of metabolism",
-  },
-  {
-    code: "ORPHA:90",
-    name: "Phenylketonuria",
-    group: "Rare inborn error of metabolism",
-  },
-  {
-    code: "ORPHA:166",
-    name: "Duchenne muscular dystrophy",
-    group: "Rare neuromuscular disease",
-  },
-  {
-    code: "ORPHA:774",
-    name: "Marfan syndrome",
-    group: "Rare systemic connective tissue disease",
-  },
-  {
-    code: "ORPHA:289",
-    name: "Huntington disease",
-    group: "Rare neurological disease",
-  },
+  { code: "ORPHA:586",    name: "Cystic fibrosis",                      group: "Rare respiratory disease" },
+  { code: "ORPHA:848",    name: "Prader-Willi syndrome",                 group: "Rare developmental defect" },
+  { code: "ORPHA:93",     name: "Wilson disease",                        group: "Rare hepatic disease" },
+  { code: "ORPHA:2570",   name: "Gaucher disease type 1",                group: "Rare inborn error of metabolism" },
+  { code: "ORPHA:90",     name: "Phenylketonuria",                       group: "Rare inborn error of metabolism" },
+  { code: "ORPHA:166",    name: "Duchenne muscular dystrophy",           group: "Rare neuromuscular disease" },
+  { code: "ORPHA:774",    name: "Marfan syndrome",                       group: "Rare systemic connective tissue disease" },
+  { code: "ORPHA:289",    name: "Huntington disease",                    group: "Rare neurological disease" },
+  { code: "ORPHA:365",    name: "Pompe disease",                         group: "Rare inborn error of metabolism" },
+  { code: "ORPHA:324",    name: "Fabry disease",                         group: "Rare inborn error of metabolism" },
+  { code: "ORPHA:77292",  name: "Niemann-Pick disease",                  group: "Rare inborn error of metabolism" },
+  { code: "ORPHA:70",     name: "Spinal muscular atrophy",               group: "Rare neuromuscular disease" },
+  { code: "ORPHA:803",    name: "Amyotrophic lateral sclerosis",         group: "Rare neurological disease" },
+  { code: "ORPHA:802",    name: "Multiple sclerosis",                    group: "Rare neurological disease" },
+  { code: "ORPHA:805",    name: "Tuberous sclerosis",                    group: "Rare neurodevelopmental disease" },
+  { code: "ORPHA:636",    name: "Neurofibromatosis type 1",              group: "Rare neurological disease" },
+  { code: "ORPHA:778",    name: "Rett syndrome",                         group: "Rare neurodevelopmental disease" },
+  { code: "ORPHA:908",    name: "Fragile X syndrome",                    group: "Rare neurodevelopmental disease" },
+  { code: "ORPHA:232",    name: "Sickle cell disease",                   group: "Rare haematological disease" },
+  { code: "ORPHA:848",    name: "Beta thalassemia",                      group: "Rare haematological disease" },
+  { code: "ORPHA:287",    name: "Ehlers-Danlos syndrome",                group: "Rare systemic connective tissue disease" },
+  { code: "ORPHA:536",    name: "Systemic lupus erythematosus",          group: "Rare immunological disease" },
+  { code: "ORPHA:183681", name: "Primary immunodeficiency",              group: "Rare immunological disease" },
+  { code: "ORPHA:79361",  name: "Epidermolysis bullosa",                 group: "Rare skin disease" },
+  { code: "ORPHA:550",    name: "Myasthenia gravis",                     group: "Rare neuromuscular disease" },
+  { code: "ORPHA:732",    name: "Pulmonary arterial hypertension",       group: "Rare respiratory disease" },
 ];
 
 const Stepper = ({ current }) => (
@@ -193,6 +183,9 @@ export default function Onboarding2() {
       r.code.toLowerCase().includes(query.toLowerCase())
   );
 
+  const showCustomOption = query.trim().length >= 3 && results.length === 0;
+  const customEntry = { code: "", name: query.trim(), group: "Custom search" };
+
   const pick = (r) => {
     setSelected(r);
     setQuery("");
@@ -235,7 +228,7 @@ export default function Onboarding2() {
         <span style={{ fontSize: 12, color: C.slate }}>Step 2 of 4</span>
       </header>
 
-      <div style={{ maxWidth: 580, margin: "0 auto", padding: "44px 24px 80px" }}>
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "44px 24px 80px" }}>
         {/* Stepper */}
         <div
           style={{
@@ -342,7 +335,7 @@ export default function Onboarding2() {
           <div style={{ position: "relative" }}>
             <input
               type="text"
-              placeholder="e.g. Cystic Fibrosis, ORPHA:586…"
+              placeholder="e.g. Cystic fibrosis, Gaucher, ORPHA:586…"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -449,11 +442,24 @@ export default function Onboarding2() {
                       </span>
                     </div>
                   ))
+                ) : showCustomOption ? (
+                  <div
+                    onClick={() => pick(customEntry)}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = C.cream)}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = C.white)}
+                    style={{ padding: "11px 14px", cursor: "pointer", background: C.white }}
+                  >
+                    <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 2 }}>
+                      Search trials for: &ldquo;{query.trim()}&rdquo;
+                    </p>
+                    <p style={{ fontSize: 11, color: C.slate }}>
+                      Not in our list — we&apos;ll search ClinicalTrials.gov directly for this condition.
+                    </p>
+                  </div>
                 ) : (
                   <div style={{ padding: "14px 16px" }}>
                     <p style={{ fontSize: 13, color: C.slate }}>
-                      No results found. Try a different spelling or Orphanet
-                      code.
+                      No results found. Keep typing or use a different spelling.
                     </p>
                   </div>
                 )}

@@ -2,7 +2,11 @@ default:
   tags:
     - docker
 
-stages: [lint, test, build, deploy]
+stages:
+  - lint
+  - test
+  - build
+  - deploy
 
 lint:
   stage: lint
@@ -37,39 +41,35 @@ test:topsis:
 
 build:
   stage: build
-  needs: []
   image: docker:24
   services:
     - docker:24-dind
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  tags:
+    - dockerbuild
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
-    - |
-      SERVICES="admin-service auth-service definition-service export-service notification-service profile-service scan-service trial-service watchlist-service"
-      PIDS=""
-      for S in $SERVICES; do
-        (
-          echo "Building $S..."
-          docker build -t "$CI_REGISTRY_IMAGE/$S:$CI_COMMIT_SHORT_SHA" -f services/$S/Dockerfile services/$S
-          docker push "$CI_REGISTRY_IMAGE/$S:$CI_COMMIT_SHORT_SHA"
-        ) &
-        PIDS="$PIDS $!"
-      done
-      for PID in $PIDS; do
-        wait $PID || exit 1
-      done
-  only:
-    - main
+    - docker compose -f docker-compose.yml -f docker-compose.cicd.yml build --push
+  rules:
+    - if: $CI_COMMIT_BRANCH
 
 deploy:
   stage: deploy
-  image: alpine:latest
+  tags:
+    - fyp
+  needs:
+    - build
   before_script:
-    - apk add --no-cache openssh-client
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
-    - ssh "$DEPLOY_USER@$DEPLOY_HOST" 'cd /opt/hopefinder/docker && docker compose pull && docker compose up -d'
-  only:
-    - main
+    - docker compose -f docker-compose.yml -f docker-compose.cicd.yml config > production.yml
+    - docker compose -f production.yml -p ${CI_PROJECT_PATH_SLUG} down
+    - docker compose -f production.yml -p ${CI_PROJECT_PATH_SLUG} up --pull always --wait
   environment:
-    name: production
-    url: "$DEPLOY_URL"
+    name: prod
+    url: "http://${CI_PROJECT_PATH_SLUG}.msc.cs.nuim.ie"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual

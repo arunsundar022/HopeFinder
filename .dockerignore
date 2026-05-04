@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log
+yarn-error.log
+.idea
+.vscode
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+docker-compose.cicd.yml
+client/node_modules
+services/*/node_modules
+**/dist
+**/.DS_Store
+**/__pycache__
+**/*.log

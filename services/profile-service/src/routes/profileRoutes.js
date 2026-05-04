@@ -11,6 +11,12 @@ router.put('/api/profile', verifyJWT, ctrl.upsertProfile);
 
 router.patch('/api/profile/weights', verifyJWT, ctrl.updateWeights);
 
+router.get('/api/profile/watchlist', verifyJWT, ctrl.getSavedTrials);
+
+router.post('/api/profile/watchlist', verifyJWT, ctrl.addSavedTrial);
+
+router.delete('/api/profile/watchlist/:trialId', verifyJWT, ctrl.removeSavedTrial);
+
 router.get(
   '/internal/profile/:userId',
   requireServiceKey,

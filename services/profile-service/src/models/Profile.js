@@ -11,7 +11,8 @@ const ProfileSchema = new mongoose.Schema({
     conditionName: String,
     orphacode: String,
     synonyms: [String],
-    confirmedDate: Date
+    confirmedDate: Date,
+    notes: String,
   },
 
   biometrics: {
@@ -36,6 +37,7 @@ const ProfileSchema = new mongoose.Schema({
   },
 
   savedTrials: [String],
+  savedTrialData: { type: Map, of: mongoose.Schema.Types.Mixed, default: {} },
 
   wizardComplete: {
     type: Boolean,
