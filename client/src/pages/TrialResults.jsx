@@ -2,33 +2,37 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getProfile } from "../api/profileApi";
 import { getRankedTrials } from "../api/trialApi";
+import { addToWatchlist } from "../api/watchlistApi";
+import Navbar from "../components/Navbar";
 
 const C = {
-  soil: "#3B2E1E",
-  bark: "#6B5240",
-  clay: "#A07855",
-  linen: "#EDE5D8",
-  cream: "#F5F0E8",
-  bg: "#FAFAF8",
+  soil: "#0F172A",
+  bark: "#334155",
+  clay: "#0369A1",
+  linen: "#E2E8F0",
+  cream: "#EFF6FF",
+  bg: "#F8FAFC",
   white: "#FFFFFF",
-  sage: "#4A7C59",
-  sageMid: "#6FA882",
-  sageLight: "#E8F2EC",
-  sageBorder: "#B5D8C2",
-  slate: "#7A8A96",
-  amberLight: "#FDF3E3",
-  amberBorder: "#EDCF98",
-  amber: "#C47D2B",
+  sage: "#065F46",
+  sageMid: "#10B981",
+  sageLight: "#ECFDF5",
+  sageBorder: "#A7F3D0",
+  slate: "#64748B",
+  amberLight: "#FFFBEB",
+  amberBorder: "#FCD34D",
+  amber: "#92400E",
+  terra: "#991B1B",
+  terraLight: "#FEF2F2",
+  terraBorder: "#FECACA",
 };
 
 const FONTS = `
-  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;1,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
-  input, button { font-family: 'DM Sans', sans-serif; }
+  html, body { height: 100%; }
+  body { font-family: 'Inter', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
+  input, button { font-family: inherit; }
 `;
-
-const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
 
 const TRIALS = [
   { id: "NCT04821935", name: "Compound X — Rare Metabolic Disorders", sponsor: "BioNova Therapeutics", match: 94, phase: "Phase III", status: "Recruiting", loc: "Dublin, IE", dist: 8, updated: "2 days ago", enrolled: "142 / 200" },
@@ -47,7 +51,7 @@ const MatchRing = ({ val }) => {
         width: 52,
         height: 52,
         borderRadius: "50%",
-        background: val >= 80 ? C.sageLight : val >= 60 ? "#FDF3E3" : "#F4F4F4",
+        background: val >= 80 ? C.sageLight : val >= 60 ? C.amberLight : "#F1F5F9",
         border: `1.5px solid ${val >= 80 ? C.sageBorder : val >= 60 ? C.amberBorder : "#D8D8D8"}`,
         display: "flex",
         flexDirection: "column",
@@ -112,35 +116,6 @@ const Btn = ({ variant = "primary", size, onClick, children, disabled, style }) 
   );
 };
 
-const Navbar = ({ active, onNav }) => (
-  <nav style={{ background: C.soil, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", position: "sticky", top: 0, zIndex: 100 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-      <span style={{ fontFamily: "'Lora', serif", fontSize: 19, color: "#fff" }}>
-        Hope<span style={{ color: C.sageMid }}>Finder</span>
-      </span>
-      <div style={{ display: "flex", gap: 24 }}>
-        {NAV_LINKS.map((l) => (
-          <span
-            key={l}
-            onClick={() => onNav && onNav(l)}
-            style={{
-              fontSize: 13,
-              color: l === active ? "#fff" : "rgba(255,255,255,0.5)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-    </div>
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.clay, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 500 }}>
-      JD
-    </div>
-  </nav>
-);
-
 const Card = ({ children, style, pad = "22px 24px" }) => (
   <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: pad, boxShadow: "0 1px 3px rgba(59,46,30,0.06)", ...style }}>
     {children}
@@ -160,6 +135,7 @@ export default function TrialResults() {
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
+  const [watchlisted, setWatchlisted] = useState({});
 
   const phases = ["All", "Phase I", "Phase II", "Phase III", "Phase IV"];
 
@@ -170,7 +146,7 @@ export default function TrialResults() {
       try {
         const profileData = await getProfile();
         setProfile(profileData);
-        const condition = profileData?.diagnosis?.name || profileData?.diagnosis?.code;
+        const condition = profileData?.diagnosis?.conditionName || profileData?.diagnosis?.orphacode;
         if (!condition) {
           setApiError("Please complete your diagnosis in your profile before searching trials.");
           return;
@@ -206,17 +182,32 @@ export default function TrialResults() {
       return sort === "match" ? bMatch - aMatch : aDist - bDist;
     });
 
-  const handleNav = (link) => {
-    const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
-    if (routes[link]) navigate(routes[link]);
+  const handleWatchlist = async (t) => {
+    const id = t.nctId || t.id;
+    if (watchlisted[id]) return;
+    try {
+      const trialData = {
+        id,
+        name: t.title || t.name,
+        phase: t.phase,
+        status: t.status,
+        match: Math.round((t.matchScore ?? t.match ?? 0) * 100),
+        loc: t.loc || t.locations?.[0]?.facility || "N/A",
+      };
+      await addToWatchlist(id, trialData);
+      setWatchlisted((prev) => ({ ...prev, [id]: true }));
+    } catch {
+      // silently fail — user can try again from trial detail
+    }
   };
 
   return (
     <>
       <style>{FONTS}</style>
-      <Navbar active="Trials" onNav={handleNav} />
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+      <Navbar active="Trials" />
 
-      <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px" }}>
+      <div style={{ width: "100%", padding: "36px 48px 72px" }}>
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
           <div>
@@ -378,7 +369,9 @@ export default function TrialResults() {
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    <Btn variant="ghost" size="sm">⭐</Btn>
+                    <Btn variant="ghost" size="sm" onClick={() => handleWatchlist(t)}>
+                      {watchlisted[t.nctId || t.id] ? "★" : "⭐"}
+                    </Btn>
                     <Btn
                       variant="primary"
                       size="sm"
@@ -397,7 +390,9 @@ export default function TrialResults() {
               <Card key={t.nctId || t.id} pad="18px 20px">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                   <MatchRing val={t.matchScore ?? t.match ?? 0} />
-                  <Btn variant="ghost" size="sm">⭐</Btn>
+                  <Btn variant="ghost" size="sm" onClick={() => handleWatchlist(t)}>
+                    {watchlisted[t.nctId || t.id] ? "★" : "⭐"}
+                  </Btn>
                 </div>
                 <p style={{ fontSize: 13, fontWeight: 500, color: C.soil, marginBottom: 4, lineHeight: 1.4 }}>{t.title || t.name}</p>
                 <p style={{ fontSize: 11, color: C.slate, marginBottom: 10 }}>
@@ -422,6 +417,7 @@ export default function TrialResults() {
             ))}
           </div>
         )}
+      </div>
       </div>
     </>
   );

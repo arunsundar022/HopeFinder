@@ -1,29 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import { useAuth } from "../context/AuthContext";
+import { getProfile } from "../api/profileApi";
+import { getRankedTrials } from "../api/trialApi";
+import { getWatchlist } from "../api/watchlistApi";
 
 const C = {
-  soil: "#3B2E1E",
-  bark: "#6B5240",
-  clay: "#A07855",
-  linen: "#EDE5D8",
-  cream: "#F5F0E8",
-  bg: "#FAFAF8",
+  soil: "#0F172A",
+  bark: "#334155",
+  clay: "#0369A1",
+  linen: "#E2E8F0",
+  cream: "#EFF6FF",
+  bg: "#F8FAFC",
   white: "#FFFFFF",
-  sage: "#4A7C59",
-  sageMid: "#6FA882",
-  sageLight: "#E8F2EC",
-  sageBorder: "#B5D8C2",
-  slate: "#7A8A96",
-  amberLight: "#FDF3E3",
-  amberBorder: "#EDCF98",
-  amber: "#C47D2B",
+  sage: "#065F46",
+  sageMid: "#10B981",
+  sageLight: "#ECFDF5",
+  sageBorder: "#A7F3D0",
+  slate: "#64748B",
+  amberLight: "#FFFBEB",
+  amberBorder: "#FCD34D",
+  amber: "#92400E",
 };
 
 const FONTS = `
-  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;1,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
-  button { font-family: 'DM Sans', sans-serif; }
+  html, body { height: 100%; }
+  body { font-family: 'Inter', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; }
 `;
 
 const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
@@ -57,36 +63,8 @@ const ALERTS = [
 const QUICK_ACTIONS = [
   { label: "Update my diagnosis", icon: "🔬", path: "/profile" },
   { label: "Adjust priorities", icon: "⚖️", path: "/profile" },
-  { label: "Export trial list (PDF)", icon: "📄", path: null },
   { label: "View my watchlist", icon: "⭐", path: "/watchlist" },
 ];
-
-const Navbar = ({ active, onNav }) => (
-  <nav style={{ background: C.soil, height: 56, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", position: "sticky", top: 0, zIndex: 100 }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-      <span style={{ fontFamily: "'Lora', serif", fontSize: 19, color: "#fff" }}>
-        Hope<span style={{ color: C.sageMid }}>Finder</span>
-      </span>
-      <div style={{ display: "flex", gap: 24 }}>
-        {NAV_LINKS.map((l) => (
-          <span
-            key={l}
-            onClick={() => onNav && onNav(l)}
-            style={{
-              fontSize: 13,
-              color: l === active ? "#fff" : "rgba(255,255,255,0.5)",
-              cursor: "pointer",
-              transition: "color 0.15s",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-    </div>
-    <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.clay, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#fff", fontWeight: 500 }}>JD</div>
-  </nav>
-);
 
 const StatCard = ({ label, value, delta, icon, up }) => (
   <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "18px 20px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
@@ -149,8 +127,72 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [dismissedAlerts, setDismissed] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [matches, setMatches] = useState([]);
+  const [watchlistCount, setWatchlistCount] = useState(0);
+  const [phases, setPhases] = useState(PHASES);
   const visibleAlerts = ALERTS.filter((_, i) => !dismissedAlerts.includes(i));
+
+  useEffect(() => {
+    async function loadDashboardData() {
+      try {
+        const profile = await getProfile();
+        const condition = profile?.diagnosis?.conditionName;
+        if (condition) {
+          const ranked = await getRankedTrials(condition);
+          const trials = Array.isArray(ranked) ? ranked : ranked?.trials || [];
+          const topMatch = trials[0];
+          const phaseCounts = { "PHASE1": 0, "PHASE2": 0, "PHASE3": 0, "PHASE4": 0 };
+          trials.forEach((t) => {
+            const p = t.protocolSection?.designModule?.phases?.[0] || "";
+            if (p in phaseCounts) phaseCounts[p]++;
+          });
+          setPhases([
+            { label: "Phase I", count: phaseCounts["PHASE1"] || 0, color: "#D4B896" },
+            { label: "Phase II", count: phaseCounts["PHASE2"] || 0, color: C.clay },
+            { label: "Phase III", count: phaseCounts["PHASE3"] || 0, color: C.sage },
+            { label: "Phase IV", count: phaseCounts["PHASE4"] || 0, color: C.sageMid },
+          ]);
+          setMatches(
+            trials.slice(0, 3).map((t) => ({
+              id: t.protocolSection?.identificationModule?.nctId || t.nctId,
+              name: t.protocolSection?.identificationModule?.officialTitle || t.title || t.name,
+              match: Math.round((t.matchScore ?? 0) * 100),
+              phase: t.protocolSection?.designModule?.phases?.[0] || t.phase || "N/A",
+              status: t.protocolSection?.statusModule?.overallStatus || t.status || "N/A",
+              loc: t.protocolSection?.contactsLocationsModule?.locations?.[0]?.city || "N/A",
+            }))
+          );
+          setStats({
+            trialsFound: trials.length,
+            topMatch: topMatch ? Math.round((topMatch.matchScore ?? 0) * 100) : 0,
+            topMatchId: topMatch?.protocolSection?.identificationModule?.nctId || "",
+          });
+        }
+      } catch {}
+      try {
+        const wl = await getWatchlist();
+        setWatchlistCount(Array.isArray(wl) ? wl.length : 0);
+      } catch {}
+    }
+    loadDashboardData();
+  }, []);
+
+  const todayLabel = new Date().toLocaleDateString("en-GB", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const liveStats = [
+    { label: "Trials found", value: stats ? String(stats.trialsFound) : "—", delta: "matching your profile", icon: "🔬", up: true },
+    { label: "Top match", value: stats ? `${stats.topMatch}%` : "—", delta: stats?.topMatchId || "N/A", icon: "🎯", up: true },
+    { label: "Watchlisted", value: String(watchlistCount), delta: "saved trials", icon: "⭐", up: true },
+    { label: "Nearby trials", value: stats ? String(stats.trialsFound) : "—", delta: "from your search", icon: "📍", up: true },
+  ];
 
   const handleNav = (link) => {
     const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
@@ -164,17 +206,19 @@ export default function Dashboard() {
   return (
     <>
       <style>{FONTS}</style>
-      <div style={{ minHeight: "100vh", background: C.bg }}>
-        <Navbar active="Dashboard" onNav={handleNav} />
+      <div style={{ width: "100%", minHeight: "100vh", background: C.bg }}>
+        <Navbar active="Dashboard" />
 
-        <div style={{ maxWidth: 980, margin: "0 auto", padding: "36px 24px 72px" }}>
+        <div style={{ width: "100%", padding: "36px 48px 72px" }}>
           {/* Page header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
             <div>
-              <p style={{ fontSize: 12, color: C.slate, marginBottom: 4 }}>Monday, 28 April 2026</p>
-              <span style={{ fontFamily: "'Lora', serif", fontSize: 26, color: C.soil, display: "block", marginBottom: 4 }}>Good morning, Jane</span>
+              <p style={{ fontSize: 12, color: C.slate, marginBottom: 4 }}>{todayLabel}</p>
+              <span style={{ fontFamily: "'Lora', serif", fontSize: 26, color: C.soil, display: "block", marginBottom: 4 }}>{greeting}, {user?.name?.split(" ")[0] || "there"}</span>
               <p style={{ fontSize: 14, color: C.bark }}>
-                You have <strong style={{ color: C.sage }}>3 new trial matches</strong> since your last visit.
+                {matches.length > 0
+                  ? <>You have <strong style={{ color: C.sage }}>{matches.length} top trial matches</strong> based on your profile.</>
+                  : "Run a search to see your matched clinical trials."}
               </p>
             </div>
             <Btn variant="primary" onClick={() => navigate("/trials")}>🔄 Run new search</Btn>
@@ -182,7 +226,7 @@ export default function Dashboard() {
 
           {/* Stat cards */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, marginBottom: 20 }}>
-            {STATS.map((s) => (
+            {liveStats.map((s) => (
               <StatCard key={s.label} {...s} />
             ))}
           </div>
@@ -225,7 +269,7 @@ export default function Dashboard() {
           <div style={{ height: "0.5px", background: C.linen, margin: "20px 0" }} />
 
           {/* Main grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24 }}>
             {/* Top matches */}
             <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "22px 24px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
@@ -234,7 +278,11 @@ export default function Dashboard() {
                   View all →
                 </Btn>
               </div>
-              {MATCHES.map((t, i) => (
+              {matches.length === 0 ? (
+                <p style={{ fontSize: 13, color: C.slate, textAlign: "center", padding: "24px 0" }}>
+                  No matches yet — <span style={{ color: C.clay, cursor: "pointer" }} onClick={() => navigate("/trials")}>run a search</span> to see your top trials.
+                </p>
+              ) : matches.map((t, i) => (
                 <div key={t.id}>
                   <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0" }}>
                     <div
@@ -278,7 +326,7 @@ export default function Dashboard() {
                       View
                     </Btn>
                   </div>
-                  {i < MATCHES.length - 1 && <div style={{ height: "0.5px", background: C.linen }} />}
+                  {i < matches.length - 1 && <div style={{ height: "0.5px", background: C.linen }} />}
                 </div>
               ))}
             </div>
@@ -288,26 +336,29 @@ export default function Dashboard() {
               {/* Phase breakdown */}
               <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "20px 22px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 15, color: C.soil, display: "block", marginBottom: 16 }}>Trials by phase</span>
-                {PHASES.map((p) => (
-                  <div key={p.label} style={{ marginBottom: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, color: C.bark }}>{p.label}</span>
-                      <span style={{ fontSize: 12, fontWeight: 500, color: C.soil }}>{p.count}</span>
+                {phases.map((p) => {
+                  const phaseTotal = phases.reduce((s, x) => s + x.count, 0);
+                  return (
+                    <div key={p.label} style={{ marginBottom: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                        <span style={{ fontSize: 12, color: C.bark }}>{p.label}</span>
+                        <span style={{ fontSize: 12, fontWeight: 500, color: C.soil }}>{p.count}</span>
+                      </div>
+                      <div style={{ height: 7, background: C.linen, borderRadius: 4 }}>
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${phaseTotal > 0 ? Math.round((p.count / phaseTotal) * 100) : 0}%`,
+                            background: p.color,
+                            borderRadius: 4,
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div style={{ height: 7, background: C.linen, borderRadius: 4 }}>
-                      <div
-                        style={{
-                          height: "100%",
-                          width: `${Math.round((p.count / PHASE_TOTAL) * 100)}%`,
-                          background: p.color,
-                          borderRadius: 4,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
                 <div style={{ height: "0.5px", background: C.linen, margin: "12px 0 8px" }} />
-                <p style={{ fontSize: 11, color: C.slate, textAlign: "center" }}>Total: {PHASE_TOTAL} trials matched</p>
+                <p style={{ fontSize: 11, color: C.slate, textAlign: "center" }}>Total: {phases.reduce((s, p) => s + p.count, 0)} trials matched</p>
               </div>
 
               {/* Quick actions */}

@@ -5,7 +5,7 @@ const cache = new Map();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 class ClinicalTrialsAdapter {
-    async fetchAndNormalize({ condition, status = 'RECRUITING', phase, pageSize = 100 }) {
+    async fetchAndNormalize({ condition, status = 'RECRUITING,ACTIVE_NOT_RECRUITING,NOT_YET_RECRUITING', phase, pageSize = 200 }) {
         const cacheKey = `ct:${condition}:${status}:${phase || 'any'}:${pageSize}`;
 
         // Check cache

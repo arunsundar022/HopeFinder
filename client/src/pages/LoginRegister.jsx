@@ -1,19 +1,21 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const C = {
-  soil: "#3B2E1E", bark: "#6B5240", clay: "#A07855",
-  linen: "#EDE5D8", cream: "#F5F0E8", bg: "#FAFAF8", white: "#FFFFFF",
-  sage: "#4A7C59", sageMid: "#6FA882", sageLight: "#E8F2EC", sageBorder: "#B5D8C2",
-  slate: "#7A8A96", terra: "#B5563A", terraLight: "#FAF0EC", terraBorder: "#E8C0B0",
+  soil: "#0F172A", bark: "#334155", clay: "#0369A1",
+  linen: "#E2E8F0", cream: "#EFF6FF", bg: "#F8FAFC", white: "#FFFFFF",
+  sage: "#065F46", sageMid: "#10B981", sageLight: "#ECFDF5", sageBorder: "#A7F3D0",
+  slate: "#64748B", terra: "#991B1B", terraLight: "#FEF2F2", terraBorder: "#FECACA",
 };
 
 const FONTS = `
-  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;1,500&display=swap');
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'DM Sans', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
-  input, select, button { font-family: 'DM Sans', sans-serif; }
+  html, body { height: 100%; }
+  body { font-family: 'Inter', sans-serif; color: ${C.soil}; background: ${C.bg}; -webkit-font-smoothing: antialiased; }
+  input, select, button { font-family: inherit; background: #fff; color: ${C.soil}; }
+  input::placeholder { color: #94A3B8; }
 `;
 
 const Btn = ({ variant = "primary", full, onClick, disabled, children }) => {
@@ -48,8 +50,12 @@ const Field = ({ label, type = "text", placeholder, value, onChange, hint }) => 
 
 export default function LoginRegister() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, register, loading, error: authError } = useAuth();
-  const [tab, setTab]         = useState("login");
+  const [tab, setTab] = useState(() => {
+    const urlTab = searchParams.get("tab");
+    return urlTab === "register" ? "register" : "login";
+  });
   const [email, setEmail]     = useState("");
   const [password, setPass]   = useState("");
   const [name, setName]       = useState("");
