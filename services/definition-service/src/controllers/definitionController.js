@@ -3,7 +3,6 @@ const logger = require('../utils/logger');
 
 const adapter = new OrphanetAdapter();
 
-// UC12 â€” Get synonyms for a condition by orphacode
 exports.getSynonyms = async (req, res) => {
   try {
     const { orphacode } = req.params;
@@ -15,7 +14,6 @@ exports.getSynonyms = async (req, res) => {
   }
 };
 
-// UC12 â€” Get full definition for tooltip
 exports.getDefinition = async (req, res) => {
   try {
     const { orphacode } = req.params;
@@ -27,7 +25,6 @@ exports.getDefinition = async (req, res) => {
   }
 };
 
-// Internal â€” called by profile-service (UC05) and trial-service
 exports.getDefinitionInternal = async (req, res) => {
   try {
     const { orphacode } = req.params;

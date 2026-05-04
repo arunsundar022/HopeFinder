@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getProfile, upsertProfile, updateProfileWeights, deleteAccount } from "../api/profileApi";
+import { getProfile, upsertProfile, deleteAccount } from "../api/profileApi";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../components/Toast";
 import Navbar from "../components/Navbar";
@@ -315,9 +315,7 @@ export default function Profile() {
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 20 }}>
-          {/* Sidebar nav */}
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {/* Avatar */}
             <div style={{ textAlign: "center", padding: "20px 0 16px", marginBottom: 8 }}>
               <div
                 style={{
@@ -361,6 +359,7 @@ export default function Profile() {
             ))}
             <Divider />
             <button
+              onClick={() => { logout(); navigate("/"); }}
               style={{
                 padding: "9px 14px",
                 borderRadius: 8,
@@ -376,7 +375,6 @@ export default function Profile() {
             </button>
           </div>
 
-          {/* Content */}
           <Card pad="26px 28px">
             {tab === "personal" && (
               <>

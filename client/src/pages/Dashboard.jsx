@@ -32,34 +32,6 @@ const FONTS = `
   button { font-family: inherit; }
 `;
 
-const NAV_LINKS = ["Dashboard", "Trials", "Watchlist", "Profile"];
-
-const STATS = [
-  { label: "Trials found", value: "147", delta: "12 this week", icon: "🔬", up: true },
-  { label: "Top match", value: "94%", delta: "NCT04821935", icon: "🎯", up: true },
-  { label: "Watchlisted", value: "8", delta: "2 updated today", icon: "⭐", up: true },
-  { label: "Nearby trials", value: "31", delta: "within 50 km", icon: "📍", up: true },
-];
-
-const PHASES = [
-  { label: "Phase I", count: 12, color: "#D4B896" },
-  { label: "Phase II", count: 38, color: C.clay },
-  { label: "Phase III", count: 71, color: C.sage },
-  { label: "Phase IV", count: 26, color: C.sageMid },
-];
-const PHASE_TOTAL = PHASES.reduce((s, p) => s + p.count, 0);
-
-const MATCHES = [
-  { id: "NCT04821935", name: "Compound X — Rare Metabolic Disorders", match: 94, phase: "Phase III", status: "Recruiting", loc: "Dublin" },
-  { id: "NCT03956290", name: "Gene Therapy in Lysosomal Storage Disease", match: 88, phase: "Phase II", status: "Recruiting", loc: "London" },
-  { id: "NCT05123400", name: "Enzyme Replacement for Gaucher Disease", match: 81, phase: "Phase III", status: "Active", loc: "Paris" },
-];
-
-const ALERTS = [
-  { text: "NCT04821935 deadline extended — now closing 30 Jun 2026", type: "amber" },
-  { text: "New Phase III trial added matching your profile", type: "sage" },
-];
-
 const QUICK_ACTIONS = [
   { label: "Update my diagnosis", icon: "🔬", path: "/profile" },
   { label: "Adjust priorities", icon: "⚖️", path: "/profile" },
@@ -128,12 +100,15 @@ const Btn = ({ variant = "primary", size, onClick, children, style }) => {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [dismissedAlerts, setDismissed] = useState([]);
   const [stats, setStats] = useState(null);
   const [matches, setMatches] = useState([]);
   const [watchlistCount, setWatchlistCount] = useState(0);
-  const [phases, setPhases] = useState(PHASES);
-  const visibleAlerts = ALERTS.filter((_, i) => !dismissedAlerts.includes(i));
+  const [phases, setPhases] = useState([
+    { label: "Phase I",   count: 0, color: "#D4B896" },
+    { label: "Phase II",  count: 0, color: C.clay },
+    { label: "Phase III", count: 0, color: C.sage },
+    { label: "Phase IV",  count: 0, color: C.sageMid },
+  ]);
 
   useEffect(() => {
     async function loadDashboardData() {
@@ -146,7 +121,7 @@ export default function Dashboard() {
           const topMatch = trials[0];
           const phaseCounts = { "PHASE1": 0, "PHASE2": 0, "PHASE3": 0, "PHASE4": 0 };
           trials.forEach((t) => {
-            const p = t.protocolSection?.designModule?.phases?.[0] || "";
+            const p = t.phase || t.protocolSection?.designModule?.phases?.[0] || "";
             if (p in phaseCounts) phaseCounts[p]++;
           });
           setPhases([
@@ -194,11 +169,6 @@ export default function Dashboard() {
     { label: "Nearby trials", value: stats ? String(stats.trialsFound) : "—", delta: "from your search", icon: "📍", up: true },
   ];
 
-  const handleNav = (link) => {
-    const routes = { Dashboard: "/dashboard", Trials: "/trials", Watchlist: "/watchlist", Profile: "/profile" };
-    if (routes[link]) navigate(routes[link]);
-  };
-
   const handleQuickAction = (path) => {
     if (path) navigate(path);
   };
@@ -210,7 +180,6 @@ export default function Dashboard() {
         <Navbar active="Dashboard" />
 
         <div style={{ width: "100%", maxWidth: "100%", padding: "36px 48px 72px", boxSizing: "border-box" }}>
-          {/* Page header */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
             <div>
               <p style={{ fontSize: 12, color: C.slate, marginBottom: 4 }}>{todayLabel}</p>
@@ -224,53 +193,16 @@ export default function Dashboard() {
             <Btn variant="primary" onClick={() => navigate("/trials")}>🔄 Run new search</Btn>
           </div>
 
-          {/* Stat cards */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 14, marginBottom: 20, minWidth: 0 }}>
             {liveStats.map((s) => (
               <StatCard key={s.label} {...s} />
             ))}
           </div>
 
-          {/* Alerts */}
-          {visibleAlerts.map((a, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                padding: "10px 16px",
-                marginBottom: 10,
-                borderRadius: 8,
-                background: a.type === "amber" ? C.amberLight : C.sageLight,
-                border: `0.5px solid ${a.type === "amber" ? C.amberBorder : C.sageBorder}`,
-              }}
-            >
-              <span style={{ fontSize: 14, flexShrink: 0 }}>{a.type === "amber" ? "⚠️" : "✨"}</span>
-              <p style={{ fontSize: 13, color: a.type === "amber" ? C.amber : C.sage, flex: 1 }}>{a.text}</p>
-              <button
-                onClick={() =>
-                  setDismissed((d) => [...d, ALERTS.indexOf(a)])
-                }
-                style={{
-                  fontSize: 16,
-                  background: "none",
-                  border: "none",
-                  color: C.slate,
-                  cursor: "pointer",
-                  lineHeight: 1,
-                }}
-              >
-                ×
-              </button>
-            </div>
-          ))}
 
           <div style={{ height: "0.5px", background: C.linen, margin: "20px 0" }} />
 
-          {/* Main grid */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, minWidth: 0 }}>
-            {/* Top matches */}
             <div style={{ minWidth: 0, background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "22px 24px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 17, color: C.soil }}>Top matches for you</span>
@@ -331,9 +263,7 @@ export default function Dashboard() {
               ))}
             </div>
 
-            {/* Right column */}
             <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
-              {/* Phase breakdown */}
               <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "20px 22px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 15, color: C.soil, display: "block", marginBottom: 16 }}>Trials by phase</span>
                 {phases.map((p) => {
@@ -361,7 +291,6 @@ export default function Dashboard() {
                 <p style={{ fontSize: 11, color: C.slate, textAlign: "center" }}>Total: {phases.reduce((s, p) => s + p.count, 0)} trials matched</p>
               </div>
 
-              {/* Quick actions */}
               <div style={{ background: C.white, border: `1px solid ${C.linen}`, borderRadius: 12, padding: "20px 22px", boxShadow: "0 1px 3px rgba(59,46,30,0.06)" }}>
                 <span style={{ fontFamily: "'Lora', serif", fontSize: 15, color: C.soil, display: "block", marginBottom: 14 }}>Quick actions</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

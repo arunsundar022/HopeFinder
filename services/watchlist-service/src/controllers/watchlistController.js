@@ -1,7 +1,6 @@
 ﻿const Subscription = require('../models/Subscription');
 const logger = require('../utils/logger');
 
-// UC09 â€” Get all subscriptions for authenticated user
 exports.getAll = async (req, res) => {
   try {
     const subs = await Subscription.find({ userId: req.user.id }).sort({ createdAt: -1 });
@@ -12,7 +11,6 @@ exports.getAll = async (req, res) => {
   }
 };
 
-// UC09 â€” Subscribe to a condition
 exports.subscribe = async (req, res) => {
   try {
     const { conditionCode, conditionName, alertThreshold } = req.body;
@@ -31,7 +29,6 @@ exports.subscribe = async (req, res) => {
   }
 };
 
-// UC09 â€” Unsubscribe from a condition
 exports.unsubscribe = async (req, res) => {
   try {
     const sub = await Subscription.findOneAndDelete({
@@ -46,7 +43,6 @@ exports.unsubscribe = async (req, res) => {
   }
 };
 
-// Internal â€” called by scan-service (UC10) to load all active subscriptions
 exports.getActiveInternal = async (req, res) => {
   try {
     const subs = await Subscription.find({ active: true });

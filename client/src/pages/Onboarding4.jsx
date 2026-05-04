@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loadOnboarding, clearOnboarding } from "../utils/onboardingStorage";
 import { upsertProfile } from "../api/profileApi";
@@ -350,7 +350,6 @@ export default function Onboarding4() {
     <>
       <style>{FONTS}</style>
 
-      {/* Header */}
       <header
         style={{
           background: C.white,
@@ -390,7 +389,6 @@ export default function Onboarding4() {
           </p>
         </div>
 
-        {/* Personal details */}
         <Card style={{ marginBottom: 14 }}>
           <div
             style={{
@@ -440,7 +438,6 @@ export default function Onboarding4() {
           />
         </Card>
 
-        {/* Diagnosis */}
         <Card style={{ marginBottom: 14 }}>
           <div
             style={{
@@ -488,7 +485,6 @@ export default function Onboarding4() {
           )}
         </Card>
 
-        {/* Priorities */}
         <Card style={{ marginBottom: 14 }}>
           <div
             style={{
@@ -584,7 +580,6 @@ export default function Onboarding4() {
           </div>
         </Card>
 
-        {/* Consent */}
         {error && (
           <div style={{ background: "#FDE8E6", border: "1px solid #F5C0B7", borderRadius: 8, padding: "10px 14px", marginBottom: 18 }}>
             <p style={{ fontSize: 13, color: C.terra }}>{error}</p>

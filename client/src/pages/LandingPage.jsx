@@ -276,7 +276,7 @@ export default function LandingPage() {
             Hope<span style={{ color: C.sageMid }}>Finder</span>
           </span>
           <p style={{ fontSize: 12, color: "rgba(255,255,255,0.25)" }}>
-            Clinical Trial Matching Platform · MSc Project · 2026
+            Clinical Trial Matching Platform · 2026
           </p>
         </footer>
 

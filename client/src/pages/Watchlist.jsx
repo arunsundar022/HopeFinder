@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { exportWatchlist, getWatchlist, removeWatchlistTrial } from "../api/watchlistApi";
 import Navbar from "../components/Navbar";
@@ -212,7 +212,6 @@ export default function Watchlist() {
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {items.map((t) => (
                   <Card key={t.id} pad="18px 20px">
-                    {/* Alert banner */}
                     {t.alert && (
                       <div
                         style={{

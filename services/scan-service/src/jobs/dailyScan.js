@@ -1,12 +1,13 @@
 const cron = require('node-cron');
 const serviceClient = require('../utils/serviceClient');
+const logger = require('../utils/logger');
 
 const WATCHLIST_URL = process.env.WATCHLIST_SERVICE_URL;
 const TRIAL_URL = process.env.TRIAL_SERVICE_URL;
 const NOTIFICATION_URL = process.env.NOTIFICATION_SERVICE_URL;
 
 cron.schedule('0 0 * * *', async () => {
-  console.log('UC10 — Daily trial scan started');
+  logger.info('UC10 — Daily scan started');
 
   try {
     const { data: subs } = await serviceClient.get(
@@ -55,9 +56,9 @@ cron.schedule('0 0 * * *', async () => {
       }
     }
 
-    console.log('UC10 — Daily trial scan complete');
+    logger.info('UC10 — Daily scan complete');
 
   } catch (err) {
-    console.log('UC10 — Scan failed', err.message);
+    logger.error('UC10 — Scan failed', { err: err.message });
   }
 });

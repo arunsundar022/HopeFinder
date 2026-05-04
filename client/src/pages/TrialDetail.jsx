@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getTrial } from "../api/trialApi";
 import { addToWatchlist } from "../api/watchlistApi";
@@ -249,7 +249,6 @@ export default function TrialDetail() {
         </div>
       ) : (
         <div style={{ width: "100%", padding: "36px 48px 72px" }}>
-        {/* Back + watchlist */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
           <button
             onClick={handleBack}
@@ -328,9 +327,7 @@ export default function TrialDetail() {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, minWidth: 0 }}>
-          {/* Main */}
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Title card */}
             <Card>
               <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
                 <MatchRing val={matchValue} />
@@ -359,7 +356,6 @@ export default function TrialDetail() {
               </div>
             </Card>
 
-            {/* Description */}
             <Card>
               <SectionLabel>Study overview</SectionLabel>
               <p style={{ fontSize: 13, color: C.bark, lineHeight: 1.75 }}>
@@ -367,7 +363,6 @@ export default function TrialDetail() {
               </p>
             </Card>
 
-            {/* Eligibility */}
             <Card>
               <SectionLabel>Eligibility criteria</SectionLabel>
               <p style={{ fontSize: 12, fontWeight: 600, color: C.sage, marginBottom: 8 }}>Inclusion</p>
@@ -390,7 +385,6 @@ export default function TrialDetail() {
               </ul>
             </Card>
 
-            {/* Trial sites */}
             <Card>
               <SectionLabel>Trial sites</SectionLabel>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -416,9 +410,7 @@ export default function TrialDetail() {
             </Card>
           </div>
 
-          {/* Sidebar */}
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {/* Key facts */}
             <Card>
               <SectionLabel>Key facts</SectionLabel>
               {[
@@ -451,7 +443,6 @@ export default function TrialDetail() {
               ))}
             </Card>
 
-            {/* Hope Score breakdown */}
             <Card>
               <SectionLabel>Hope Score breakdown</SectionLabel>
               {[
@@ -488,7 +479,6 @@ export default function TrialDetail() {
               </div>
             </Card>
 
-            {/* Actions */}
             <Card>
               <Btn
                 variant={watchlisted ? "sage" : "primary"}

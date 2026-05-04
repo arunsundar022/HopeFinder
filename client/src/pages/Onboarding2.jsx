@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loadOnboarding, saveOnboarding } from "../utils/onboardingStorage";
 
@@ -229,7 +229,6 @@ export default function Onboarding2() {
       </header>
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "44px 24px 80px" }}>
-        {/* Stepper */}
         <div
           style={{
             background: C.white,
@@ -242,7 +241,6 @@ export default function Onboarding2() {
           <Stepper current={1} />
         </div>
 
-        {/* Heading */}
         <div style={{ marginBottom: 26 }}>
           <span
             style={{
@@ -270,7 +268,6 @@ export default function Onboarding2() {
             boxShadow: "0 1px 4px rgba(59,46,30,0.06)",
           }}
         >
-          {/* Selected pill */}
           {selected && (
             <div
               style={{
@@ -320,7 +317,6 @@ export default function Onboarding2() {
             </div>
           )}
 
-          {/* Search */}
           <label
             style={{
               display: "block",
@@ -471,7 +467,6 @@ export default function Onboarding2() {
             style={{ height: "0.5px", background: C.linen, margin: "22px 0" }}
           />
 
-          {/* Notes */}
           <label
             style={{
               display: "block",
@@ -509,7 +504,6 @@ export default function Onboarding2() {
             }}
           />
 
-          {/* Privacy note */}
           <div
             style={{
               background: C.cream,
